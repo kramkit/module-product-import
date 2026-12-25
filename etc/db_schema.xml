@@ -1,0 +1,399 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="kramkit_import_profile" resource="default" engine="innodb" comment="Product Import Profiles">
+        <column xsi:type="int" name="id" unsigned="true" nullable="false" identity="true"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false"/>
+        <column xsi:type="varchar" name="filename" length="128" nullable="false"/>
+        <column xsi:type="mediumtext" name="definition" nullable="false"/>
+        <column xsi:type="datetime" name="next_run" nullable="true" comment="Next Scheduled Import UTC"/>
+        <column xsi:type="mediumtext" name="baseline" nullable="true" comment="Last accepted structure and sequence"/>
+        <column xsi:type="varchar" name="processed_hash" length="64" nullable="true" comment="Last Attempted Write Snapshot"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="id"/></constraint>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_IMPORT_PROFILE_FILENAME"><column name="filename"/></constraint>
+        <index referenceId="KRAMKIT_IMPORT_PROFILE_NEXT_RUN" indexType="btree"><column name="next_run"/></index>
+    </table>
+    <table name="kramkit_import_run" resource="default" engine="innodb" comment="Product Import Run History">
+        <column xsi:type="int" name="id" unsigned="true" nullable="false" identity="true"/>
+        <column xsi:type="int" name="profile_id" unsigned="true" nullable="false"/>
+        <column xsi:type="varchar" name="profile_name" length="120" nullable="false"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false"/>
+        <column xsi:type="varchar" name="kind" length="12" nullable="false"/>
+        <column xsi:type="varchar" name="status" length="12" nullable="false"/>
+        <column xsi:type="varchar" name="actor" length="64" nullable="false"/>
+        <column xsi:type="datetime" name="created_at" nullable="false" comment="Started UTC"/>
+        <column xsi:type="datetime" name="finished_at" nullable="true" comment="Finished UTC"/>
+        <column xsi:type="varchar" name="file_hash" length="64" nullable="false" default=""/>
+        <column xsi:type="varchar" name="plan_hash" length="64" nullable="false" default=""/>
+        <column xsi:type="int" name="preview_id" unsigned="true" nullable="true"/>
+        <column xsi:type="int" name="total" unsigned="true" nullable="false" default="0"/>
+        <column xsi:type="int" name="created" unsigned="true" nullable="false" default="0"/>
+        <column xsi:type="int" name="updated" unsigned="true" nullable="false" default="0"/>
+        <column xsi:type="int" name="unchanged" unsigned="true" nullable="false" default="0"/>
+        <column xsi:type="mediumtext" name="impact" nullable="true"/>
+        <column xsi:type="int" name="quarantined" unsigned="true" nullable="false" default="0"/>
+        <column xsi:type="int" name="errors" unsigned="true" nullable="false" default="0"/>
+        <column xsi:type="int" name="applied" unsigned="true" nullable="false" default="0"/>
+        <column xsi:type="mediumtext" name="context" nullable="true"/>
+        <column xsi:type="varchar" name="command" length="16" nullable="true"/>
+        <column xsi:type="datetime" name="heartbeat" nullable="true"/>
+        <column xsi:type="int" name="cursor" unsigned="true" nullable="false" default="0"/>
+        <column xsi:type="text" name="message" nullable="false"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="id"/></constraint>
+        <index referenceId="KRAMKIT_IMPORT_RUN_PROFILE_ID_ID" indexType="btree"><column name="profile_id"/><column name="id"/></index>
+        <index referenceId="KRAMKIT_IMPORT_RUN_STATUS_ID" indexType="btree"><column name="status"/><column name="id"/></index>
+        <index referenceId="KRAMKIT_IMPORT_RUN_CREATED_AT" indexType="btree"><column name="created_at"/></index>
+    </table>
+    <table name="kramkit_import_row" resource="default" engine="innodb" comment="Product Import Record Reports">
+        <column xsi:type="int" name="run_id" unsigned="true" nullable="false"/>
+        <column xsi:type="int" name="position" unsigned="true" nullable="false"/>
+        <column xsi:type="varchar" name="target_sku" length="64" nullable="true"/>
+        <column xsi:type="varchar" name="target_source" length="255" nullable="true"/>
+        <column xsi:type="mediumtext" name="payload" nullable="true"/>
+        <column xsi:type="mediumtext" name="report" nullable="false"/>
+        <column xsi:type="smallint" name="applied" unsigned="true" nullable="false" default="0"/>
+        <index referenceId="KRAMKIT_IMPORT_ROW_TARGET_SKU_RUN_ID" indexType="btree"><column name="target_sku"/><column name="run_id"/></index>
+        <index referenceId="KRAMKIT_IMPORT_ROW_RUN_ID_TARGET_SKU" indexType="btree"><column name="run_id"/><column name="target_sku"/></index>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="run_id"/><column name="position"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_IMPORT_ROW_RUN_ID_KRAMKIT_IMPORT_RUN_ID" table="kramkit_import_row" column="run_id" referenceTable="kramkit_import_run" referenceColumn="id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_import_receipt" resource="default" engine="innodb" comment="Accepted Supplier Snapshots">
+        <column xsi:type="int" name="profile_id" unsigned="true" nullable="false"/>
+        <column xsi:type="varchar" name="digest" length="64" nullable="false"/>
+        <column xsi:type="int" name="run_id" unsigned="true" nullable="false"/>
+        <column xsi:type="datetime" name="accepted_at" nullable="false"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="profile_id"/><column name="digest"/></constraint>
+    </table>
+    <table name="kramkit_import_supplier_policy" resource="default" engine="innodb" comment="Product Import Sourcing Policies">
+        <column xsi:type="int" name="id" unsigned="true" nullable="false" identity="true"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false"/>
+        <column xsi:type="varchar" name="source_code" length="255" nullable="false"/>
+        <column xsi:type="mediumtext" name="definition" nullable="false"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="id"/></constraint>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_IMPORT_SUPPLIER_POLICY_SOURCE_CODE"><column name="source_code"/></constraint>
+    </table>
+    <table name="kramkit_import_supplier_snapshot" resource="default" engine="innodb" comment="Product Import Supplier Snapshots">
+        <column xsi:type="int" name="policy_id" unsigned="true" nullable="false"/>
+        <column xsi:type="varchar" name="supplier_code" length="64" nullable="false"/>
+        <column xsi:type="bigint" name="version" unsigned="true" nullable="false"/>
+        <column xsi:type="varchar" name="content_hash" length="64" nullable="false"/>
+        <column xsi:type="datetime" name="received_at" nullable="false" comment="Snapshot Received UTC"/>
+        <column xsi:type="int" name="offer_count" unsigned="true" nullable="false"/>
+        <column xsi:type="mediumtext" name="offers" nullable="false"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="policy_id"/><column name="supplier_code"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_IMPORT_SUPPLIER_SNAPSHOT_POLICY_ID" table="kramkit_import_supplier_snapshot" column="policy_id" referenceTable="kramkit_import_supplier_policy" referenceColumn="id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_import_supplier_route" resource="default" engine="innodb" comment="Committed Supplier Order Routes">
+        <column xsi:type="int" name="policy_id" unsigned="true" nullable="false"/>
+        <column xsi:type="int" name="policy_revision" unsigned="true" nullable="false"/>
+        <column xsi:type="varchar" name="snapshot_key" length="64" nullable="false"/>
+        <column xsi:type="varchar" name="sku_key" length="64" nullable="false"/>
+        <column xsi:type="smallint" name="website_id" unsigned="true" nullable="false"/>
+        <column xsi:type="varchar" name="supplier_code" length="64" nullable="false"/>
+        <column xsi:type="datetime" name="valid_until" nullable="false"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="policy_id"/><column name="sku_key"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_IMPORT_SUPPLIER_ROUTE_POLICY_ID" table="kramkit_import_supplier_route" column="policy_id" referenceTable="kramkit_import_supplier_policy" referenceColumn="id" onDelete="CASCADE"/>
+        <index referenceId="KRAMKIT_IMPORT_SUPPLIER_ROUTE_WEBSITE_SKU" indexType="btree"><column name="website_id"/><column name="sku_key"/></index>
+    </table>
+    <table name="kramkit_import_order_route" resource="default" engine="innodb" comment="Supplier Order Export Enqueue Receipts">
+        <column xsi:type="int" name="order_id" unsigned="true" nullable="false"/>
+        <column xsi:type="datetime" name="expires_at" nullable="false"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="order_id"/></constraint>
+        <index referenceId="KRAMKIT_IMPORT_ORDER_ROUTE_EXPIRES_AT" indexType="btree"><column name="expires_at"/></index>
+    </table>
+    <table name="kramkit_import_revision" resource="default" engine="innodb" comment="Profile Revision History">
+        <column xsi:type="int" name="profile_id" unsigned="true" nullable="false"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false"/>
+        <column xsi:type="mediumtext" name="definition" nullable="false"/>
+        <column xsi:type="datetime" name="created_at" nullable="false"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="profile_id"/><column name="revision"/></constraint>
+    </table>
+    <table name="kramkit_import_event" resource="default" engine="innodb" comment="Inbound Delivery Receipts">
+        <column xsi:type="int" name="profile_id" unsigned="true" nullable="false"/>
+        <column xsi:type="varchar" name="event_key" length="128" nullable="false"/>
+        <column xsi:type="int" name="run_id" unsigned="true" nullable="false"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="profile_id"/><column name="event_key"/></constraint>
+    </table>
+    <table name="kramkit_import_part" resource="default" engine="innodb" comment="Independent Write Partitions">
+        <column xsi:type="int" name="run_id" unsigned="true" nullable="false"/>
+        <column xsi:type="int" name="part" unsigned="true" nullable="false"/>
+        <column xsi:type="int" name="cursor" unsigned="true" nullable="false"/>
+        <column xsi:type="int" name="stop" unsigned="true" nullable="false"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="run_id"/><column name="part"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_IMPORT_PART_RUN_ID_KRAMKIT_IMPORT_RUN_ID" table="kramkit_import_part" column="run_id" referenceTable="kramkit_import_run" referenceColumn="id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_import_token" resource="default" engine="innodb" comment="Rotated Supplier Credentials">
+        <column xsi:type="varchar" name="connection_id" length="64" nullable="false"/>
+        <column xsi:type="text" name="token" nullable="false"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="connection_id"/></constraint>
+    </table>
+    <table name="kramkit_import_supplier_snapshot_version" resource="default" engine="innodb" comment="Supplier Snapshot History">
+        <column xsi:type="int" name="policy_id" unsigned="true" nullable="false"/>
+        <column xsi:type="varchar" name="supplier_code" length="64" nullable="false"/>
+        <column xsi:type="bigint" name="version" unsigned="true" nullable="false"/>
+        <column xsi:type="varchar" name="content_hash" length="64" nullable="false"/>
+        <column xsi:type="datetime" name="received_at" nullable="false"/>
+        <column xsi:type="int" name="offer_count" unsigned="true" nullable="false"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="policy_id"/><column name="supplier_code"/><column name="version"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_IMPORT_SUP_VERSION_POLICY" table="kramkit_import_supplier_snapshot_version" column="policy_id" referenceTable="kramkit_import_supplier_policy" referenceColumn="id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_import_supplier_offer" resource="default" engine="innodb" comment="Indexed Supplier Snapshot Offers">
+        <column xsi:type="bigint" name="observed_version" unsigned="true" nullable="true"/>
+        <column xsi:type="datetime" name="observed_at" nullable="true"/>
+        <column xsi:type="int" name="policy_id" unsigned="true" nullable="false"/>
+        <column xsi:type="varchar" name="supplier_code" length="64" nullable="false"/>
+        <column xsi:type="bigint" name="version" unsigned="true" nullable="false"/>
+        <column xsi:type="int" name="position" unsigned="true" nullable="false"/>
+        <column xsi:type="varchar" name="sku_key" length="64" nullable="false"/>
+        <column xsi:type="varchar" name="sku" length="64" nullable="false"/>
+        <column xsi:type="varchar" name="supplier_sku" length="128" nullable="false"/>
+        <column xsi:type="varchar" name="ean" length="13" nullable="false"/>
+        <column xsi:type="bigint" name="cost" unsigned="true" nullable="false"/>
+        <column xsi:type="bigint" name="qty" unsigned="true" nullable="false"/>
+        <column xsi:type="smallint" name="lead_days" unsigned="true" nullable="false"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="policy_id"/><column name="supplier_code"/><column name="version"/><column name="position"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_IMPORT_SUP_OFFER_POLICY" table="kramkit_import_supplier_offer" column="policy_id" referenceTable="kramkit_import_supplier_policy" referenceColumn="id" onDelete="CASCADE"/>
+        <index referenceId="KRAMKIT_IMPORT_SUP_OFFER_SKU" indexType="btree"><column name="policy_id"/><column name="sku_key"/><column name="supplier_code"/><column name="version"/></index>
+    </table>
+    <table name="kramkit_import_supplier_pool_state" resource="default" engine="innodb" comment="Accepted Supplier Physical Pool Ceilings">
+        <column xsi:type="int" name="policy_id" unsigned="true" nullable="false"/>
+        <column xsi:type="varchar" name="sku_key" length="64" nullable="false"/>
+        <column xsi:type="varchar" name="pool_code" length="64" nullable="false"/>
+        <column xsi:type="bigint" name="cap_units" unsigned="true" nullable="false"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="policy_id"/><column name="sku_key"/><column name="pool_code"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_IMPORT_SUP_POOL_POLICY" table="kramkit_import_supplier_pool_state" column="policy_id" referenceTable="kramkit_import_supplier_policy" referenceColumn="id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_import_supplier_stock_state" resource="default" engine="innodb" comment="Supplier Physical Inventory Reconciliation">
+        <column xsi:type="int" name="policy_id" unsigned="true" nullable="false"/>
+        <column xsi:type="varchar" name="sku_key" length="64" nullable="false"/>
+        <column xsi:type="varchar" name="sku" length="64" nullable="false"/>
+        <column xsi:type="bigint" name="physical_units" unsigned="true" nullable="false"/>
+        <column xsi:type="bigint" name="entitled_units" unsigned="true" nullable="false"/>
+        <column xsi:type="bigint" name="depleted_units" unsigned="true" nullable="false"/>
+        <column xsi:type="varchar" name="supplier_code" length="64" nullable="true"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="policy_id"/><column name="sku_key"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_IMPORT_SUP_STOCK_POLICY" table="kramkit_import_supplier_stock_state" column="policy_id" referenceTable="kramkit_import_supplier_policy" referenceColumn="id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_import_supplier_review" resource="default" engine="innodb" comment="Supplier Availability Review Audit">
+        <column xsi:type="bigint" name="id" unsigned="true" nullable="false" identity="true"/>
+        <column xsi:type="int" name="policy_id" unsigned="true" nullable="false"/>
+        <column xsi:type="varchar" name="signature" length="64" nullable="false"/>
+        <column xsi:type="datetime" name="reviewed_at" nullable="false"/>
+        <column xsi:type="int" name="scanned" unsigned="true" nullable="false"/>
+        <column xsi:type="int" name="changed" unsigned="true" nullable="false"/>
+        <column xsi:type="text" name="summary" nullable="false"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="id"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_IMPORT_SUP_REVIEW_POLICY" table="kramkit_import_supplier_review" column="policy_id" referenceTable="kramkit_import_supplier_policy" referenceColumn="id" onDelete="CASCADE"/>
+        <index referenceId="KRAMKIT_IMPORT_SUP_REVIEW_LAST" indexType="btree"><column name="policy_id"/><column name="id"/></index>
+    </table>
+    <table name="kramkit_import_fulfillment_order" resource="default" engine="innodb" comment="Supplier Fulfillment Orders">
+        <column xsi:type="int" name="order_id" unsigned="true" nullable="false"/>
+        <column xsi:type="smallint" name="website_id" unsigned="true" nullable="false"/>
+        <column xsi:type="varchar" name="currency" length="3" nullable="false"/>
+        <column xsi:type="datetime" name="created_at" nullable="false"/>
+        <column xsi:type="datetime" name="next_check" nullable="true"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="order_id"/></constraint>
+        <index referenceId="KRAMKIT_IMPORT_FULFILLMENT_NEXT_CHECK" indexType="btree"><column name="next_check"/><column name="order_id"/></index>
+        <index referenceId="KRAMKIT_IMPORT_FULFILLMENT_WEBSITE_DATE" indexType="btree"><column name="website_id"/><column name="created_at"/></index>
+    </table>
+    <table name="kramkit_import_fulfillment_demand" resource="default" engine="innodb" comment="Supplier Fulfillment Item Demand">
+        <column xsi:type="int" name="item_id" unsigned="true" nullable="false"/>
+        <column xsi:type="int" name="order_id" unsigned="true" nullable="false"/>
+        <column xsi:type="varchar" name="sku" length="64" nullable="false"/>
+        <column xsi:type="decimal" name="ordered_qty" precision="16" scale="4" nullable="false"/>
+        <column xsi:type="decimal" name="net_demand" precision="16" scale="4" nullable="false"/>
+        <column xsi:type="decimal" name="unallocated_qty" precision="16" scale="4" nullable="false"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="item_id"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_FULFILLMENT_DEMAND_ORDER" table="kramkit_import_fulfillment_demand" column="order_id" referenceTable="kramkit_import_fulfillment_order" referenceColumn="order_id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_import_fulfillment_pool" resource="default" engine="innodb" comment="Global Supplier Physical Stock Pool Locks">
+        <column xsi:type="varchar" name="pool_key" length="64" nullable="false"/>
+        <column xsi:type="decimal" name="held_qty" precision="20" scale="4" nullable="false" default="0"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="pool_key"/></constraint>
+    </table>
+    <table name="kramkit_import_fulfillment_purchase" resource="default" engine="innodb" comment="Supplier Purchase Orders">
+        <column xsi:type="int" name="id" unsigned="true" nullable="false" identity="true"/>
+        <column xsi:type="varchar" name="reference" length="36" nullable="false"/>
+        <column xsi:type="int" name="order_id" unsigned="true" nullable="false"/>
+        <column xsi:type="smallint" name="website_id" unsigned="true" nullable="false"/>
+        <column xsi:type="varchar" name="supplier_code" length="64" nullable="false"/>
+        <column xsi:type="varchar" name="source_code" length="255" nullable="false"/>
+        <column xsi:type="varchar" name="country" length="2" nullable="false" default=""/>
+        <column xsi:type="varchar" name="status" length="12" nullable="false"/>
+        <column xsi:type="datetime" name="created_at" nullable="false"/>
+        <column xsi:type="datetime" name="dispatched_at" nullable="true"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="id"/></constraint>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_FULFILLMENT_PURCHASE_REFERENCE"><column name="reference"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_FULFILLMENT_PURCHASE_ORDER" table="kramkit_import_fulfillment_purchase" column="order_id" referenceTable="kramkit_import_fulfillment_order" referenceColumn="order_id" onDelete="CASCADE"/>
+        <index referenceId="KRAMKIT_FULFILLMENT_PURCHASE_QUEUE" indexType="btree"><column name="website_id"/><column name="supplier_code"/><column name="status"/><column name="id"/></index>
+    </table>
+    <table name="kramkit_import_fulfillment_line" resource="default" engine="innodb" comment="Supplier Purchase Order Quantities and Costs">
+        <column xsi:type="int" name="id" unsigned="true" nullable="false" identity="true"/>
+        <column xsi:type="int" name="purchase_id" unsigned="true" nullable="false"/>
+        <column xsi:type="int" name="item_id" unsigned="true" nullable="false"/>
+        <column xsi:type="varchar" name="supplier_sku" length="128" nullable="false"/>
+        <column xsi:type="varchar" name="pool_key" length="64" nullable="false"/>
+        <column xsi:type="varchar" name="snapshot_token" length="64" nullable="false" default=""/>
+        <column xsi:type="decimal" name="unit_cost" precision="18" scale="6" nullable="false"/>
+        <column xsi:type="decimal" name="unit_revenue" precision="18" scale="6" nullable="false"/>
+        <column xsi:type="decimal" name="allocated_qty" precision="16" scale="4" nullable="false"/>
+        <column xsi:type="decimal" name="shipped_qty" precision="16" scale="4" nullable="false" default="0"/>
+        <column xsi:type="decimal" name="released_qty" precision="16" scale="4" nullable="false" default="0"/>
+        <column xsi:type="decimal" name="rejected_qty" precision="16" scale="4" nullable="false" default="0"/>
+        <column xsi:type="decimal" name="cancel_qty" precision="16" scale="4" nullable="false" default="0"/>
+        <column xsi:type="decimal" name="reconciled_qty" precision="16" scale="4" nullable="false" default="0"/>
+        <column xsi:type="varchar" name="reconciled_evidence" length="128" nullable="true"/>
+        <column xsi:type="varchar" name="status" length="12" nullable="false"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="id"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_FULFILLMENT_LINE_PURCHASE" table="kramkit_import_fulfillment_line" column="purchase_id" referenceTable="kramkit_import_fulfillment_purchase" referenceColumn="id" onDelete="CASCADE"/>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_FULFILLMENT_LINE_ITEM" table="kramkit_import_fulfillment_line" column="item_id" referenceTable="kramkit_import_fulfillment_demand" referenceColumn="item_id" onDelete="CASCADE"/>
+        <index referenceId="KRAMKIT_FULFILLMENT_LINE_POOL" indexType="btree"><column name="pool_key"/><column name="id"/></index>
+        <column xsi:type="smallint" name="lead_days" unsigned="true" nullable="true" comment="Promised Lead Time in Calendar Days"/>
+        <column xsi:type="datetime" name="due_at" nullable="true" comment="Promised Dispatch Deadline in UTC"/>
+        <column xsi:type="decimal" name="on_time_shipped_qty" precision="16" scale="4" nullable="false" default="0" comment="Supplier Quantity Reported Shipped on Time"/>
+        <index referenceId="KRAMKIT_FULFILLMENT_LINE_DUE" indexType="btree"><column name="due_at"/><column name="purchase_id"/></index>
+    </table>
+    <table name="kramkit_import_fulfillment_message" resource="default" engine="innodb" comment="Supplier Fulfillment Dispatch Queue">
+        <column xsi:type="int" name="id" unsigned="true" nullable="false" identity="true"/>
+        <column xsi:type="int" name="purchase_id" unsigned="true" nullable="false"/>
+        <column xsi:type="varchar" name="reference" length="36" nullable="false"/>
+        <column xsi:type="smallint" name="website_id" unsigned="true" nullable="false"/>
+        <column xsi:type="varchar" name="supplier_code" length="64" nullable="false"/>
+        <column xsi:type="varchar" name="kind" length="12" nullable="false"/>
+        <column xsi:type="varchar" name="status" length="12" nullable="false"/>
+        <column xsi:type="mediumtext" name="payload" nullable="false"/>
+        <column xsi:type="datetime" name="dispatched_at" nullable="true"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="id"/></constraint>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_FULFILLMENT_MESSAGE_REFERENCE"><column name="reference"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_FULFILLMENT_MESSAGE_PURCHASE" table="kramkit_import_fulfillment_message" column="purchase_id" referenceTable="kramkit_import_fulfillment_purchase" referenceColumn="id" onDelete="CASCADE"/>
+        <index referenceId="KRAMKIT_FULFILLMENT_MESSAGE_QUEUE" indexType="btree"><column name="website_id"/><column name="supplier_code"/><column name="status"/><column name="id"/></index>
+    </table>
+    <table name="kramkit_import_fulfillment_receipt" resource="default" engine="innodb" comment="Supplier Fulfillment Response Receipts">
+        <column xsi:type="smallint" name="website_id" unsigned="true" nullable="false"/>
+        <column xsi:type="varchar" name="supplier_code" length="64" nullable="false"/>
+        <column xsi:type="varchar" name="event_id" length="64" nullable="false"/>
+        <column xsi:type="int" name="purchase_id" unsigned="true" nullable="false"/>
+        <column xsi:type="varchar" name="event_type" length="12" nullable="false"/>
+        <column xsi:type="varchar" name="digest" length="64" nullable="false"/>
+        <column xsi:type="int" name="shipment_id" unsigned="true" nullable="true"/>
+        <column xsi:type="datetime" name="created_at" nullable="false"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="website_id"/><column name="supplier_code"/><column name="event_id"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_FULFILLMENT_RECEIPT_PURCHASE" table="kramkit_import_fulfillment_receipt" column="purchase_id" referenceTable="kramkit_import_fulfillment_purchase" referenceColumn="id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_import_connection" resource="default" engine="innodb" comment="Encrypted Supplier Connections">
+        <column xsi:type="varchar" name="alias" length="64" nullable="false"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false" default="1"/>
+        <column xsi:type="mediumtext" name="configuration" nullable="false"/>
+        <column xsi:type="timestamp" name="updated_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="true"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="alias"/></constraint>
+    </table>
+    <table name="kramkit_import_managed" resource="default" engine="innodb" comment="Product Field Ownership and Managed Availability">
+        <column xsi:type="int" name="profile_id" unsigned="true" nullable="false"/>
+        <column xsi:type="int" name="store_id" unsigned="true" nullable="false"/>
+        <column xsi:type="varchar" name="sku" length="64" nullable="false"/>
+        <column xsi:type="int" name="product_id" unsigned="true" nullable="false"/>
+        <column xsi:type="mediumtext" name="state" nullable="false"/>
+        <column xsi:type="smallint" name="present" unsigned="true" nullable="false" default="0"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="profile_id"/><column name="store_id"/><column name="sku"/></constraint>
+    </table>
+    <table name="kramkit_import_automation" resource="default" engine="innodb" comment="Product Import Workflows">
+        <column xsi:type="int" name="id" unsigned="true" nullable="false" identity="true"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false"/>
+        <column xsi:type="varchar" name="name" length="120" nullable="false"/>
+        <column xsi:type="varchar" name="expression" length="128" nullable="false"/>
+        <column xsi:type="smallint" name="enabled" unsigned="true" nullable="false"/>
+        <column xsi:type="datetime" name="next_run" nullable="true" comment="Next Occurrence UTC"/>
+        <column xsi:type="mediumtext" name="definition" nullable="false"/>
+        <column xsi:type="mediumtext" name="credentials" nullable="true"/>
+        <column xsi:type="text" name="watermarks" nullable="true"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="id"/></constraint>
+        <index referenceId="KRAMKIT_IMPORT_AUTOMATION_NEXT" indexType="btree"><column name="next_run"/></index>
+    </table>
+    <table name="kramkit_import_automation_profile" resource="default" engine="innodb" comment="Workflow Profile References">
+        <column xsi:type="int" name="workflow_id" unsigned="true" nullable="false"/>
+        <column xsi:type="int" name="profile_id" unsigned="true" nullable="false"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="workflow_id"/><column name="profile_id"/></constraint>
+        <index referenceId="KRAMKIT_IMPORT_AUTOMATION_PROFILE_PROFILE" indexType="btree"><column name="profile_id"/></index>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_IMPORT_AUTO_PROFILE_WORKFLOW" table="kramkit_import_automation_profile" column="workflow_id" referenceTable="kramkit_import_automation" referenceColumn="id" onDelete="CASCADE"/>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_IMPORT_AUTO_PROFILE_PROFILE" table="kramkit_import_automation_profile" column="profile_id" referenceTable="kramkit_import_profile" referenceColumn="id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_import_automation_run" resource="default" engine="innodb" comment="Product Import Workflow Runs">
+        <column xsi:type="int" name="id" unsigned="true" nullable="false" identity="true"/>
+        <column xsi:type="int" name="workflow_id" unsigned="true" nullable="false"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false"/>
+        <column xsi:type="varchar" name="status" length="16" nullable="false"/>
+        <column xsi:type="varchar" name="actor" length="64" nullable="false"/>
+        <column xsi:type="datetime" name="created_at" nullable="false"/>
+        <column xsi:type="datetime" name="finished_at" nullable="true"/>
+        <column xsi:type="datetime" name="next_check" nullable="true"/>
+        <column xsi:type="mediumtext" name="state" nullable="false"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="id"/></constraint>
+        <index referenceId="KRAMKIT_IMPORT_AUTOMATION_RUN_NEXT" indexType="btree"><column name="next_check"/></index>
+        <index referenceId="KRAMKIT_IMPORT_AUTOMATION_RUN_WORKFLOW" indexType="btree"><column name="workflow_id"/><column name="id"/></index>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_IMPORT_AUTO_RUN_WORKFLOW" table="kramkit_import_automation_run" column="workflow_id" referenceTable="kramkit_import_automation" referenceColumn="id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_import_fulfillment_channel" resource="default" engine="innodb" comment="Supplier Fulfillment Channels">
+        <column xsi:type="smallint" name="website_id" unsigned="true" nullable="false" comment="Website ID"/>
+        <column xsi:type="varchar" name="supplier_code" length="64" nullable="false" comment="Supplier Code"/>
+        <column xsi:type="varchar" name="channel" length="12" nullable="false" comment="Purchase Delivery Channel"/>
+        <column xsi:type="varchar" name="destination" length="254" nullable="false" default="" comment="Connection Alias or Supplier Email"/>
+        <column xsi:type="varchar" name="callback" length="64" nullable="false" default="" comment="Callback Credential Connection Alias"/>
+        <column xsi:type="boolean" name="inbox_enabled" nullable="false" default="0" comment="Process Private Supplier Inbox Automatically"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="website_id"/><column name="supplier_code"/></constraint>
+    </table>
+    <table name="kramkit_import_fulfillment_delivery" resource="default" engine="innodb" comment="Supplier Transport Delivery Attempts">
+        <column xsi:type="int" name="message_id" unsigned="true" nullable="false" comment="Fulfillment Message ID"/>
+        <column xsi:type="varchar" name="channel" length="12" nullable="false" comment="Frozen Purchase Delivery Channel"/>
+        <column xsi:type="varchar" name="destination_key" length="64" nullable="false" comment="Frozen Destination Identity"/>
+        <column xsi:type="varchar" name="state" length="12" nullable="false" comment="Supplier Transmission State"/>
+        <column xsi:type="datetime" name="attempted_at" nullable="true" comment="Last Attempt Time in UTC"/>
+        <column xsi:type="int" name="attempts" unsigned="true" nullable="false" default="0" comment="Outbound Attempt Count"/>
+        <column xsi:type="varchar" name="evidence" length="128" nullable="true" comment="Merchant Delivery Reconciliation Reference"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="message_id"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_FULFILLMENT_DELIVERY_MESSAGE" table="kramkit_import_fulfillment_delivery" column="message_id" referenceTable="kramkit_import_fulfillment_message" referenceColumn="id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_import_fulfillment_portal" resource="default" engine="innodb" comment="Purchase Scoped Supplier Portal Credentials">
+        <column xsi:type="int" name="purchase_id" unsigned="true" nullable="false" comment="Fulfillment Purchase ID"/>
+        <column xsi:type="varchar" name="token_hash" length="64" nullable="false" comment="Digest of Random Portal Access Token"/>
+        <column xsi:type="datetime" name="expires_at" nullable="false" comment="Access Expiry in UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="purchase_id"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_FULFILLMENT_PORTAL_PURCHASE" table="kramkit_import_fulfillment_portal" column="purchase_id" referenceTable="kramkit_import_fulfillment_purchase" referenceColumn="id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_import_fulfillment_settlement" resource="default" engine="innodb" comment="Supplier Fulfillment Actual Settlement History">
+        <column xsi:type="int" name="id" unsigned="true" nullable="false" identity="true" comment="Settlement Record ID"/>
+        <column xsi:type="int" name="line_id" unsigned="true" nullable="false" comment="Fulfillment Purchase Line ID"/>
+        <column xsi:type="varchar" name="evidence" length="128" nullable="false" comment="Settlement Evidence Reference"/>
+        <column xsi:type="decimal" name="shipped_qty" precision="16" scale="4" nullable="false" comment="Cumulative Shipped Quantity Covered"/>
+        <column xsi:type="decimal" name="revenue" precision="18" scale="4" nullable="false" comment="Actual Magento Base Net Revenue"/>
+        <column xsi:type="decimal" name="cost" precision="18" scale="4" nullable="false" comment="Actual Supplier Cost in Magento Base Currency"/>
+        <column xsi:type="decimal" name="fees" precision="18" scale="4" nullable="false" comment="Actual Additional Costs in Magento Base Currency"/>
+        <column xsi:type="datetime" name="created_at" nullable="false" comment="Settlement Time in UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="id"/></constraint>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_FULFILLMENT_SETTLEMENT_EVIDENCE"><column name="line_id"/><column name="evidence"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_FULFILLMENT_SETTLEMENT_LINE" table="kramkit_import_fulfillment_settlement" column="line_id" referenceTable="kramkit_import_fulfillment_line" referenceColumn="id" onDelete="CASCADE"/>
+    </table>
+
+    <table name="kramkit_import_approval" resource="default" engine="innodb" comment="Critical Import Review">
+        <column xsi:type="int" name="preview_id" unsigned="true" nullable="false"/>
+        <column xsi:type="varchar" name="reviewer" length="64" nullable="false"/>
+        <column xsi:type="varchar" name="witness" length="64" nullable="false"/>
+        <column xsi:type="datetime" name="approved_at" nullable="false"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="preview_id"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_IMPORT_APPROVAL_PREVIEW_RUN_ID" table="kramkit_import_approval" column="preview_id" referenceTable="kramkit_import_run" referenceColumn="id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_import_audit" resource="default" engine="innodb" comment="Administrative Import Activity">
+        <column xsi:type="bigint" name="id" unsigned="true" nullable="false" identity="true"/>
+        <column xsi:type="varchar" name="actor" length="64" nullable="false"/>
+        <column xsi:type="varchar" name="action" length="100" nullable="false"/>
+        <column xsi:type="varchar" name="method" length="8" nullable="false"/>
+        <column xsi:type="varchar" name="targets" length="512" nullable="false"/>
+        <column xsi:type="datetime" name="occurred_at" nullable="false"/>
+        <column xsi:type="varchar" name="outcome" length="16" nullable="false"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="id"/></constraint>
+    </table>
+    <table name="kramkit_import_latency" resource="default" engine="innodb" comment="Sampled Storefront Response Time">
+        <column xsi:type="int" name="minute" unsigned="true" nullable="false"/>
+        <column xsi:type="int" name="samples" unsigned="true" nullable="false"/>
+        <column xsi:type="bigint" name="duration_ms" unsigned="true" nullable="false"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="minute"/></constraint>
+    </table>
+</schema>

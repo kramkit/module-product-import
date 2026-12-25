@@ -1,0 +1,18 @@
+{
+    "schema": 1,
+    "event_id": "demo-parcel-001",
+    "type": "shipment",
+    "purchase_ref": "kk-0123456789abcdef0123456789abcdef",
+    "lines": [
+        {
+            "line_id": 17,
+            "quantity": 1
+        }
+    ],
+    "tracks": [
+        {
+            "title": "Demo Carrier",
+            "number": "FIXTURE-0001"
+        }
+    ]
+}

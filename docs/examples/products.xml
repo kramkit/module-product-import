@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<products>
+  <product>
+    <sku>DEMO-001</sku>
+    <name>Canvas Tote</name>
+    <price>19.95</price>
+    <weight>0.35</weight>
+    <qty>24</qty>
+    <source_code>default</source_code>
+  </product>
+  <product>
+    <sku>DEMO-002</sku>
+    <name>Travel Mug</name>
+    <price>12.50</price>
+    <weight>0.42</weight>
+    <qty>18</qty>
+    <source_code>default</source_code>
+  </product>
+</products>

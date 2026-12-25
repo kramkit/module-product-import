@@ -1,0 +1,52 @@
+[
+  {
+    "sku": "sample-field-kit",
+    "product_type": "configurable",
+    "name": "Field Kit",
+    "product_websites": "base",
+    "attribute_set_code": "Field Kits",
+    "create_attribute_set": "1",
+    "attribute_definitions": "[{\"code\":\"kit_size\",\"label\":\"Kit size\",\"type\":\"select\",\"scope\":\"global\",\"options\":[\"Small\",\"Large\"]}]",
+    "configurable_attributes": "kit_size",
+    "url_key": "sample-field-kit",
+    "meta_title": "Field Kit"
+  },
+  {
+    "sku": "sample-field-kit-small",
+    "product_type": "simple",
+    "name": "Field Kit Small",
+    "product_websites": "base",
+    "attribute_set_code": "Field Kits",
+    "create_attribute_set": "1",
+    "attribute_definitions": "[{\"code\":\"kit_size\",\"label\":\"Kit size\",\"type\":\"select\",\"scope\":\"global\",\"options\":[\"Small\",\"Large\"]}]",
+    "kit_size": "Small",
+    "parent_sku": "sample-field-kit",
+    "categories": "Equipment/Field Kits",
+    "create_categories": "1",
+    "visibility": "Not Visible Individually",
+    "price": "39.50",
+    "weight": "0.75",
+    "tier_prices": "[{\"website\":\"all\",\"group\":\"ALL GROUPS\",\"qty\":5,\"price\":35.50}]"
+  },
+  {
+    "sku": "sample-field-kit-large",
+    "product_type": "simple",
+    "name": "Field Kit Large",
+    "product_websites": "base",
+    "attribute_set_code": "Field Kits",
+    "create_attribute_set": "1",
+    "attribute_definitions": "[{\"code\":\"kit_size\",\"label\":\"Kit size\",\"type\":\"select\",\"scope\":\"global\",\"options\":[\"Small\",\"Large\"]}]",
+    "kit_size": "Large",
+    "parent_sku": "sample-field-kit",
+    "visibility": "Not Visible Individually",
+    "price": "49.50",
+    "weight": "0.95",
+    "crosssell_skus": "sample-field-kit-small"
+  },
+  {
+    "sku": "sample-field-kit",
+    "store_view_code": "fr",
+    "name": "Kit de terrain",
+    "meta_title": "Kit de terrain"
+  }
+]

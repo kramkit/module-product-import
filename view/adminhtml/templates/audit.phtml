@@ -1,0 +1,32 @@
+<?php
+/** @var \KramKit\ProductImport\Block\Adminhtml\Workspace $block */
+/** @var \Magento\Framework\Escaper $escaper */
+declare(strict_types=1);
+
+$entries = $block->getData('entries');
+?>
+<div class="kk-import">
+    <a href="<?= $escaper->escapeUrl($block->actionUrl('index')) ?>"><?= $escaper->escapeHtml(__('Import Profiles')) ?></a>
+    <p><?= $escaper->escapeHtml(__('Each entry records a controller request. Check Import History for the actual result of a queued or completed run.')) ?></p>
+    <div class="kk-import-table">
+        <table class="data-grid">
+            <thead><tr>
+                <?php foreach ([__('ID'), __('Time (UTC)'), __('Actor'), __('Request'), __('Action'), __('Targets'), __('Outcome')] as $label): ?>
+                    <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml($label) ?></th>
+                <?php endforeach; ?>
+            </tr></thead>
+            <tbody>
+            <?php foreach ($entries as $entry): ?>
+                <tr>
+                    <?php foreach (['id','occurred_at','actor','method','action','targets','outcome'] as $key): ?>
+                        <td><?= $escaper->escapeHtml($entry[$key]) ?></td>
+                    <?php endforeach; ?>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+    <?php if (count($entries) === 100): ?>
+        <a href="<?= $escaper->escapeUrl($block->actionUrl('audit', ['before' => (int)end($entries)['id']])) ?>"><?= $escaper->escapeHtml(__('Older Entries')) ?></a>
+    <?php endif; ?>
+</div>

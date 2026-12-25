@@ -1,0 +1,11 @@
+{
+    "schema": 1,
+    "event_id": "another-purchase-rejected",
+    "type": "reject",
+    "purchase_ref": "kk-b123456789abcdef0123456789abcdef",
+    "lines": [
+        {
+            "line_id": 24
+        }
+    ]
+}

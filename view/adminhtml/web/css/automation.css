@@ -1,0 +1,85 @@
+.kk-flow-fields {
+    display: grid;
+    gap: 1.2rem;
+    grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
+    margin-bottom: 1.2rem;
+}
+
+.kk-flow-fields[hidden] {
+    display: none;
+}
+
+.kk-flow-fields label > span {
+    display: block;
+    font-weight: 600;
+    margin-bottom: .5rem;
+}
+
+.kk-flow-fields .admin__control-text,
+.kk-flow-fields .admin__control-select {
+    width: 100%;
+}
+
+.kk-flow-fields p {
+    grid-column: 1 / -1;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.kk-flow-check {
+    align-items: baseline;
+    display: flex;
+    gap: .7rem;
+    margin: 1rem 0;
+}
+
+.kk-flow-list {
+    margin: .8rem 0 1.4rem;
+    padding-left: 2rem;
+}
+
+.kk-flow-list li {
+    margin-bottom: .6rem;
+}
+
+.kk-flow-list span,
+.kk-flow-list code {
+    margin-inline-start: 1rem;
+}
+
+.kk-flow-steps {
+    margin: 1rem 0;
+    padding-left: 3rem;
+}
+
+.kk-flow-step {
+    border: 1px solid #d6d6d6;
+    margin-bottom: 1rem;
+    padding: 1rem 1.2rem;
+}
+
+.kk-flow-step-heading,
+.kk-flow-move {
+    align-items: baseline;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .7rem;
+    justify-content: space-between;
+    margin-bottom: .9rem;
+}
+
+.kk-flow-notifications,
+.kk-flow-run {
+    margin: 1.5rem 0 0;
+}
+
+.kk-flow-notifications fieldset {
+    border: 1px solid #d6d6d6;
+    margin: 1rem 0;
+    padding: 1rem;
+}
+
+.kk-flow-notifications summary {
+    cursor: pointer;
+    font-weight: 600;
+}

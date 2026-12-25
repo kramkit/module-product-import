@@ -1,0 +1,21 @@
+{
+    "name": "Supplier retail prices",
+    "mode": "prices",
+    "filename": "prices.csv",
+    "website_id": 1,
+    "delimiter": "auto",
+    "encoding": "auto",
+    "version_column": "Batch",
+    "mapping": {"sku": "Part", "price": "Cost"},
+    "transforms": {
+        "price": [
+            {"op": "decimal_comma"},
+            {"op": "currency", "value": 1.1},
+            {"op": "markup", "value": 25},
+            {"op": "round", "value": 2}
+        ]
+    },
+    "max_price_change": 30,
+    "max_changes": 500,
+    "schedule": 0
+}

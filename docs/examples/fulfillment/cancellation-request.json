@@ -1,0 +1,13 @@
+{
+    "schema": 1,
+    "type": "cancel",
+    "message_ref": "kk-a123456789abcdef0123456789abcdef",
+    "purchase_ref": "kk-0123456789abcdef0123456789abcdef",
+    "supplier_code": "demo-supplier",
+    "lines": [
+        {
+            "line_id": 17,
+            "quantity": 2
+        }
+    ]
+}

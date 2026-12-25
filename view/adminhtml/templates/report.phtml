@@ -1,0 +1,378 @@
+<?php
+/** @var \KramKit\ProductImport\Block\Adminhtml\Report $block */
+/** @var \Magento\Framework\Escaper $escaper */
+declare(strict_types=1);
+
+$run = $block->getData('run');
+$profile = $block->getData('profile');
+$id = (int)$run['id'];
+$profileId = (int)$run['profile_id'];
+$rows = $block->getData('rows');
+$page = (int)$block->getData('row_page');
+$pages = (int)$block->getData('row_pages');
+$fields = $block->fields();
+$active = $block->isActive($run);
+$previewKind = in_array($run['kind'], ['preview', 'undo', 'repair'], true);
+$rollbackPreview = $run['kind'] === 'undo';
+$repairPreview = $run['kind'] === 'repair';
+$impact = $block->impact($run);
+$clean = $block->isCleanPreview($run);
+$fresh = $clean && $block->isFreshPreview($run) && (int)$run['revision'] === (int)$profile['revision'];
+$canReverse = $block->canReverse($run, $profile);
+$formKey = $escaper->escapeHtmlAttr($block->getFormKey());
+$counts = [
+    'total' => __('Rows Checked'), 'created' => __('Planned Creates'), 'updated' => __('Planned Updates'),
+    'unchanged' => __('Unchanged'), 'quarantined' => __('Quarantined'),
+    'errors' => __('Errors'), 'applied' => __('Applied'),
+];
+$commands = match ($run['status']) {
+    'paused' => ['resume' => __('Resume'), 'cancel' => __('Cancel Job')],
+    'queued', 'running' => ['pause' => __('Pause'), 'cancel' => __('Cancel Job')],
+    default => [],
+};
+$commandPending = $run['status'] === 'running' && in_array($run['command'], ['pause', 'cancel'], true);
+?>
+<div class="kk-import">
+    <div class="kk-import-toolbar">
+        <a href="<?= $escaper->escapeUrl($block->actionUrl('history', ['profile_id' => $profileId])) ?>"
+           class="action-default"><?= $escaper->escapeHtml(__('Profile History')) ?></a>
+        <?php if (!$block->getData('restricted')): ?>
+        <a href="<?= $escaper->escapeUrl($block->actionUrl('edit', ['id' => $profileId])) ?>"
+           class="action-default"><?= $escaper->escapeHtml(__('Profile Settings')) ?></a>
+        <?php endif; ?>
+        <a href="<?= $escaper->escapeUrl($block->actionUrl('download', ['id' => $id])) ?>"
+           class="action-default"><?= $escaper->escapeHtml(__('Download CSV Report')) ?></a>
+        <a href="<?= $escaper->escapeUrl($block->deskUrl('evidence', ['profile_id' => $profileId])) ?>"
+           class="action-default"><?= $escaper->escapeHtml(__('Review Shadow Comparisons')) ?></a>
+        <?php if (!empty($run['quarantined'])): ?>
+            <a href="<?= $escaper->escapeUrl($block->deskUrl('evidence', ['run_id' => $id])) ?>#kk-desk-quarantine"
+               class="action-default"><?= $escaper->escapeHtml(__('Review Quarantine')) ?></a>
+        <?php endif; ?>
+        <?php if ($active): ?>
+            <a href="<?= $escaper->escapeUrl($block->actionUrl('report', ['id' => $id, 'row_page' => $page])) ?>"
+               class="action-default"><?= $escaper->escapeHtml(__('Refresh Progress')) ?></a>
+        <?php endif; ?>
+    </div>
+
+    <section class="kk-import-section" aria-labelledby="kk-report-title">
+        <h2 id="kk-report-title"><?= $escaper->escapeHtml(__('%1 #%2', $block->runKind($run['kind']), $id)) ?></h2>
+        <dl class="kk-import-meta">
+            <div><dt><?= $escaper->escapeHtml(__('Profile')) ?></dt><dd><?= $escaper->escapeHtml($run['profile_name']) ?></dd></div>
+            <div><dt><?= $escaper->escapeHtml(__('Profile Revision')) ?></dt><dd><?= (int)$run['revision'] ?></dd></div>
+            <div>
+                <dt><?= $escaper->escapeHtml(__('Status')) ?></dt>
+                <dd><span class="<?= $escaper->escapeHtmlAttr($block->statusClass($run['status'])) ?>">
+                    <?= $escaper->escapeHtml($block->statusLabel($run['status'])) ?>
+                </span></dd>
+            </div>
+            <div><dt><?= $escaper->escapeHtml(__('Submitted (UTC)')) ?></dt><dd><?= $escaper->escapeHtml($run['created_at']) ?></dd></div>
+            <div><dt><?= $escaper->escapeHtml(__('Submitted By')) ?></dt><dd><?= $escaper->escapeHtml($run['actor']) ?></dd></div>
+            <?php if ($run['heartbeat']): ?>
+                <div><dt><?= $escaper->escapeHtml(__('Last Activity (UTC)')) ?></dt><dd><?= $escaper->escapeHtml($run['heartbeat']) ?></dd></div>
+            <?php endif; ?>
+            <?php if ($run['preview_id']): ?>
+                <div>
+                    <dt><?= $escaper->escapeHtml($rollbackPreview || $repairPreview ? __('Original Run') : __('Approved Preview')) ?></dt>
+                    <dd><a href="<?= $escaper->escapeUrl($block->actionUrl('report', ['id' => (int)$run['preview_id']])) ?>">
+                        #<?= (int)$run['preview_id'] ?>
+                    </a></dd>
+                </div>
+            <?php endif; ?>
+        </dl>
+        <?php if ($run['message'] !== ''): ?>
+            <p class="kk-import-run-message"><?= $escaper->escapeHtml(__($run['message'])) ?></p>
+        <?php endif; ?>
+        <dl class="kk-import-counts">
+            <?php foreach ($counts as $key => $label): ?>
+                <div><dt><?= $escaper->escapeHtml($label) ?></dt><dd><?= (int)($run[$key] ?? 0) ?></dd></div>
+            <?php endforeach; ?>
+        </dl>
+        <?php if ($active && (int)$run['cursor'] > 0): ?>
+            <div class="kk-run-progress">
+                <label for="kk-job-progress"><?= $escaper->escapeHtml(__('%1 of %2 rows processed', $run['cursor'], $run['total'])) ?></label>
+                <progress id="kk-job-progress" max="<?= max(1, (int)$run['total']) ?>" value="<?= (int)$run['cursor'] ?>"></progress>
+            </div>
+        <?php endif; ?>
+        <?php if ($commandPending): ?>
+            <p class="kk-hint"><?= $escaper->escapeHtml($run['command'] === 'cancel'
+                ? __('Cancellation requested. The job will stop at a checkpoint.')
+                : __('Pause requested. The job will wait at a checkpoint.')) ?></p>
+        <?php endif; ?>
+        <?php if ($commands && $block->canApply()): ?>
+            <form action="<?= $escaper->escapeUrl($block->actionUrl('control')) ?>" method="post" class="kk-import-inline">
+                <input type="hidden" name="form_key" value="<?= $formKey ?>">
+                <input type="hidden" name="id" value="<?= (int)$id ?>">
+                <?php foreach ($commands as $command => $label): ?>
+                    <button type="submit" name="command" value="<?= $escaper->escapeHtmlAttr($command) ?>" class="action-default"
+                        <?= ($commandPending && ($command === 'pause' || $run['command'] === 'cancel')) ? 'disabled' : '' ?>>
+                        <?= $escaper->escapeHtml($label) ?>
+                    </button>
+                <?php endforeach; ?>
+            </form>
+        <?php endif; ?>
+    </section>
+
+    <?php if ($impact): ?>
+        <section class="kk-import-section" aria-labelledby="kk-report-impact">
+            <h2 id="kk-report-impact"><?= $escaper->escapeHtml(__('Planned Impact')) ?></h2>
+            <?php if (!empty($impact['price_anomalies']['value']) || !empty($impact['stock_anomalies']['value'])
+                || !empty($impact['margin_at_risk']['value'])): ?>
+                <div class="message message-warning">
+                    <?= $escaper->escapeHtml(__('Review the flagged price, inventory and margin changes in the row results.')) ?>
+                </div>
+            <?php endif; ?>
+            <dl class="kk-import-counts">
+                <?php foreach ($impact as $metric): ?>
+                    <div><dt><?= $escaper->escapeHtml($metric['label']) ?></dt><dd><?= $metric['value'] ?></dd></div>
+                <?php endforeach; ?>
+            </dl>
+        </section>
+    <?php endif; ?>
+
+    <?php if ($canReverse): ?>
+        <section class="kk-import-section" aria-labelledby="kk-rollback-title">
+            <h2 id="kk-rollback-title"><?= $escaper->escapeHtml(__('Preview a Rollback')) ?></h2>
+            <p id="kk-rollback-help"><?= $escaper->escapeHtml(__('Select applied updates from this page or enter report row numbers from any page. Review the separate preview before applying the rollback.')) ?></p>
+            <form id="kk-rollback-form" action="<?= $escaper->escapeUrl($block->actionUrl('undo')) ?>"
+                  method="post" class="kk-import-inline">
+                <input type="hidden" name="form_key" value="<?= $formKey ?>">
+                <input type="hidden" name="id" value="<?= (int)$id ?>">
+                <label for="kk-rollback-positions"><?= $escaper->escapeHtml(__('Additional Row Numbers')) ?></label>
+                <input type="text" class="admin__control-text" name="positions" id="kk-rollback-positions"
+                       maxlength="50000" placeholder="5, 12, 61" aria-describedby="kk-rollback-help">
+                <label class="kk-import-checkbox"><input type="checkbox" name="queue" value="1"><?= $escaper->escapeHtml(__('Queue in Background')) ?></label>
+                <button type="submit" class="action-secondary"><?= $escaper->escapeHtml(__('Run Rollback Preview')) ?></button>
+            </form>
+        </section>
+    <?php endif; ?>
+
+    <?php if ($rows): ?>
+        <section class="kk-import-section" aria-labelledby="kk-rows-title">
+            <h2 id="kk-rows-title"><?= $escaper->escapeHtml(__('Row Results')) ?></h2>
+            <div class="kk-import-table">
+                <table class="data-grid kk-import-results">
+                    <thead>
+                        <tr>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Row')) ?></th>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('SKU and Source')) ?></th>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Result')) ?></th>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Field Changes and Issues')) ?></th>
+                            <?php if (!$previewKind): ?>
+                                <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Applied')) ?></th>
+                            <?php endif; ?>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($rows as $row): ?>
+                            <tr>
+                                <td>
+                                    <?= (int)$row['row'] ?>
+                                    <?php if ($canReverse && $row['applied'] && $row['action'] === 'update'): ?>
+                                        <input type="checkbox" name="rows[]" form="kk-rollback-form" value="<?= (int)$row['row'] ?>"
+                                               aria-label="<?= $escaper->escapeHtmlAttr(__('Include row %1 in rollback preview', $row['row'])) ?>">
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <?= $escaper->escapeHtml($row['sku']) ?>
+                                    <?php if ($row['source_code'] !== ''): ?>
+                                        <div><?= $escaper->escapeHtml(__('Source %1', $row['source_code'])) ?></div>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <?= $escaper->escapeHtml($block->rowAction($row['action'])) ?>
+                                    <div><a href="<?= $escaper->escapeUrl($block->deskUrl('evidence',
+                                        ['run_id' => $id, 'position' => (int)$row['row']])) ?>#kk-desk-explanation">
+                                        <?= $escaper->escapeHtml(__('Explain Row')) ?></a></div>
+                                </td>
+                                <td>
+                                    <?php if ($row['error'] !== ''): ?>
+                                        <div class="kk-import-row-error"><?= $escaper->escapeHtml(__($row['error'])) ?></div>
+                                    <?php endif; ?>
+                                    <?php foreach ($row['warnings'] ?? [] as $warning): ?>
+                                        <div class="kk-hint"><?= $escaper->escapeHtml(__($warning)) ?></div>
+                                    <?php endforeach; ?>
+                                    <?php foreach ($row['history_flags'] ?? [] as $field => $flag): ?>
+                                        <div class="message message-warning">
+                                            <?= $escaper->escapeHtml(__('Unusual %1. Median across %2 previous applied changes was %3.',
+                                                $fields[$field] ?? $field, $flag['samples'], $flag['median'])) ?>
+                                        </div>
+                                    <?php endforeach; ?>
+                                    <?php if ($row['action'] === 'quarantine'): ?>
+                                        <a href="<?= $escaper->escapeUrl($block->deskUrl('evidence',
+                                            ['run_id' => $id])) ?>#kk-desk-quarantine">
+                                            <?= $escaper->escapeHtml(__('Open Run Quarantine')) ?></a>
+                                    <?php endif; ?>
+                                    <?php if (isset($row['adjustment'])): ?>
+                                        <div><?= $escaper->escapeHtml(__('Stock adjustment %1', $row['adjustment'])) ?></div>
+                                    <?php endif; ?>
+                                    <?php if (isset($row['forecast'])):
+                                        $projection = $row['forecast']; ?>
+                                        <details>
+                                            <summary><?= $escaper->escapeHtml(__('Projected salable quantity %1',
+                                                $projection['projected_salable_qty'] ?? __('Unavailable'))) ?></summary>
+                                            <p><?= $escaper->escapeHtml(__('Current salable quantity %1, reservations %2',
+                                                $projection['current_salable_qty'] ?? '—', $projection['reserved_qty'] ?? '—')) ?></p>
+                                            <?php foreach ($projection['limitations'] ?? [] as $note): ?>
+                                                <p class="kk-hint"><?= $escaper->escapeHtml(__($note)) ?></p>
+                                            <?php endforeach; ?>
+                                        </details>
+                                    <?php endif; ?>
+                                    <?php if ($row['changes']): ?>
+                                        <table class="kk-import-changes">
+                                            <thead>
+                                                <tr>
+                                                    <th scope="col"><?= $escaper->escapeHtml(__('Field')) ?></th>
+                                                    <th scope="col"><?= $escaper->escapeHtml(__('Old Value')) ?></th>
+                                                    <th scope="col"><?= $escaper->escapeHtml(__('New Value')) ?></th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <?php foreach ($row['changes'] as $field => $change): ?>
+                                                    <tr>
+                                                        <th scope="row"><?= $escaper->escapeHtml($fields[$field] ?? $field) ?></th>
+                                                        <?php foreach (['from', 'to'] as $side): ?>
+                                                            <?php $value = $change[$side]; ?>
+                                                            <td>
+                                                                <?php if ($value === null || $value === ''): ?>
+                                                                    <em><?= $escaper->escapeHtml($value === null ? __('Not Set') : __('Empty')) ?></em>
+                                                                <?php else: ?>
+                                                                    <span class="kk-import-value"><?= $escaper->escapeHtml($block->displayValue($field,
+                                                                        is_scalar($value) ? (string)$value : json_encode($value, JSON_UNESCAPED_UNICODE))) ?></span>
+                                                                <?php endif; ?>
+                                                            </td>
+                                                        <?php endforeach; ?>
+                                                    </tr>
+                                                <?php endforeach; ?>
+                                            </tbody>
+                                        </table>
+                                    <?php endif; ?>
+                                    <?php if (!empty($row['decision'])): ?>
+                                        <?php $decision = $row['decision']; $forecast = $decision['forecast'] ?? []; ?>
+                                        <details class="kk-decision">
+                                            <summary><?= $escaper->escapeHtml(isset($decision['selected_supplier'])
+                                                ? __('Sourcing Decision · %1', $decision['selected_supplier'])
+                                                : __('Sourcing Decision · No Eligible Offer')) ?></summary>
+                                            <p><?= $escaper->escapeHtml(__($decision['reason'])) ?></p>
+                                            <dl class="kk-import-meta">
+                                                <div><dt><?= $escaper->escapeHtml(__('Proposed Source Quantity')) ?></dt><dd><?= $escaper->escapeHtml($decision['qty']) ?></dd></div>
+                                                <div><dt><?= $escaper->escapeHtml(__('Proposed Price')) ?></dt><dd><?= $escaper->escapeHtml($decision['price'] ?? __('Keep Current Price')) ?></dd></div>
+                                                <div><dt><?= $escaper->escapeHtml(__('Pricing Cost')) ?></dt><dd><?= $escaper->escapeHtml($block->quantityValue($decision['pricing_cost'] ?? null)) ?></dd></div>
+                                                <?php if ($forecast): ?>
+                                                    <div><dt><?= $escaper->escapeHtml(__('Forecast')) ?></dt><dd><?= $escaper->escapeHtml($block->forecastStatus($forecast['status'])) ?></dd></div>
+                                                    <div><dt><?= $escaper->escapeHtml(__('Current Salable Quantity')) ?></dt><dd><?= $escaper->escapeHtml($block->quantityValue($forecast['current_salable_qty'] ?? null)) ?></dd></div>
+                                                    <div><dt><?= $escaper->escapeHtml(__('Projected Salable Quantity')) ?></dt><dd><?= $escaper->escapeHtml($block->quantityValue($forecast['projected_salable_qty'] ?? null)) ?></dd></div>
+                                                    <?php foreach (['other_sources_qty' => __('Other Source Units'), 'reserved_qty' => __('Net Reservations'),
+                                                        'out_of_stock_threshold' => __('Out-of-Stock Threshold')] as $key => $label): ?>
+                                                        <?php if (array_key_exists($key, $forecast)): ?>
+                                                            <div><dt><?= $escaper->escapeHtml($label) ?></dt><dd><?= $escaper->escapeHtml($forecast[$key]) ?></dd></div>
+                                                        <?php endif; ?>
+                                                    <?php endforeach; ?>
+                                                <?php endif; ?>
+                                            </dl>
+                                            <?php foreach (array_merge($decision['reasons'] ?? [], $forecast['limitations'] ?? []) as $note): ?>
+                                                <p class="kk-hint"><?= $escaper->escapeHtml(__($note)) ?></p>
+                                            <?php endforeach; ?>
+                                            <?php if (!empty($decision['pools'])): ?>
+                                                <ul class="kk-pool-list">
+                                                    <?php foreach ($decision['pools'] as $pool): ?>
+                                                        <li><?= $escaper->escapeHtml($pool['selected']
+                                                            ? __('%1 · %2 units contributed', $pool['pool'], $pool['qty'])
+                                                            : __('%1 · %2 units eligible', $pool['pool'], $pool['qty'])) ?></li>
+                                                    <?php endforeach; ?>
+                                                </ul>
+                                            <?php endif; ?>
+                                            <?php if (!empty($decision['offers'])): ?>
+                                                <div class="kk-import-table">
+                                                    <table class="kk-import-changes kk-offer-table">
+                                                        <thead><tr>
+                                                            <?php foreach ([__('Supplier'), __('Pool'), __('Available'), __('Cost'), __('Lead Days'), __('Decision')] as $label): ?>
+                                                                <th scope="col"><?= $escaper->escapeHtml($label) ?></th>
+                                                            <?php endforeach; ?>
+                                                        </tr></thead>
+                                                        <tbody>
+                                                            <?php foreach ($decision['offers'] as $offer): ?>
+                                                                <tr>
+                                                                    <th scope="row"><?= $escaper->escapeHtml($offer['supplier']) ?></th>
+                                                                    <td><?= $escaper->escapeHtml($offer['pool']) ?></td>
+                                                                    <td><?= $escaper->escapeHtml($offer['available']) ?></td>
+                                                                    <td><?= $escaper->escapeHtml($offer['cost']) ?></td>
+                                                                    <td><?= (int)$offer['lead_days'] ?></td>
+                                                                    <td><?= $escaper->escapeHtml($block->offerReason($offer['reason'])) ?></td>
+                                                                </tr>
+                                                            <?php endforeach; ?>
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            <?php endif; ?>
+                                        </details>
+                                    <?php endif; ?>
+                                </td>
+                                <?php if (!$previewKind): ?>
+                                    <td><?= $escaper->escapeHtml($row['applied'] ? __('Yes') : __('No')) ?></td>
+                                <?php endif; ?>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <?php if ($pages > 1): ?>
+                <nav class="kk-import-pagination" aria-label="<?= $escaper->escapeHtmlAttr(__('Report Pages')) ?>">
+                    <?php if ($page > 1): ?>
+                        <a href="<?= $escaper->escapeUrl($block->actionUrl('report', ['id' => $id, 'row_page' => $page - 1])) ?>"
+                           class="action-default"><?= $escaper->escapeHtml(__('Previous')) ?></a>
+                    <?php endif; ?>
+                    <span><?= $escaper->escapeHtml(__('Page %1 of %2', $page, $pages)) ?></span>
+                    <?php if ($page < $pages): ?>
+                        <a href="<?= $escaper->escapeUrl($block->actionUrl('report', ['id' => $id, 'row_page' => $page + 1])) ?>"
+                           class="action-default"><?= $escaper->escapeHtml(__('Next')) ?></a>
+                    <?php endif; ?>
+                    <form method="get" action="<?= $escaper->escapeUrl($block->actionUrl('report', ['id' => $id])) ?>" class="kk-import-inline">
+                        <label for="kk-report-page"><?= $escaper->escapeHtml(__('Go to Page')) ?></label>
+                        <input class="admin__control-text kk-page-number" type="number" name="row_page" id="kk-report-page"
+                               min="1" max="<?= (int)$pages ?>" value="<?= (int)$page ?>" required>
+                        <button type="submit" class="action-default"><?= $escaper->escapeHtml(__('Go')) ?></button>
+                    </form>
+                </nav>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
+
+    <?php if ($fresh && $block->getData('critical')): ?>
+        <section class="kk-import-section">
+            <h2><?= $escaper->escapeHtml(__('Two-Person Approval')) ?></h2>
+            <?php if ($block->getData('reviewer')): ?>
+                <p><?= $escaper->escapeHtml(__('Reviewed by %1. Another administrator must apply the preview.', $block->getData('reviewer'))) ?></p>
+            <?php elseif ($block->canReview()): ?>
+                <form action="<?= $escaper->escapeUrl($block->actionUrl('approve')) ?>" method="post">
+                    <?= $block->getBlockHtml('formkey') ?>
+                    <input type="hidden" name="preview_id" value="<?= (int)$id ?>"/>
+                    <label><input type="checkbox" name="confirm" value="1" required/>
+                        <?= $escaper->escapeHtml(__('I reviewed the changes, exceptions and projected impact.')) ?></label>
+                    <button type="submit" class="action-primary"><?= $escaper->escapeHtml(__('Record First Approval')) ?></button>
+                </form>
+            <?php else: ?>
+                <p><?= $escaper->escapeHtml(__('Waiting for a critical import reviewer.')) ?></p>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
+    <?php if ($fresh && $block->canApply() && (!$block->getData('critical')
+        || ($block->getData('reviewer') && $block->getData('reviewer') !== $block->getData('actor')))): ?>
+        <section class="kk-import-section" aria-labelledby="kk-apply-title">
+            <h2 id="kk-apply-title"><?= $escaper->escapeHtml($rollbackPreview ? __('Apply This Rollback') : __('Apply This Preview')) ?></h2>
+            <p id="kk-apply-note"><?= $escaper->escapeHtml(__('Applying this preview writes to the catalog. The preview expires 30 minutes after submission.')) ?></p>
+            <form action="<?= $escaper->escapeUrl($block->actionUrl('apply')) ?>" method="post" class="kk-import-inline">
+                <input type="hidden" name="form_key" value="<?= $formKey ?>">
+                <input type="hidden" name="preview_id" value="<?= (int)$id ?>">
+                <input type="hidden" name="profile_id" value="<?= (int)$profileId ?>">
+                <label class="kk-import-checkbox" for="kk-confirm-apply">
+                    <input type="checkbox" name="confirm" id="kk-confirm-apply" value="1" required aria-describedby="kk-apply-note">
+                    <?= $escaper->escapeHtml(__('I reviewed the proposed changes and want to apply them.')) ?>
+                </label>
+                <label class="kk-import-checkbox"><input type="checkbox" name="queue" value="1"><?= $escaper->escapeHtml(__('Queue in Background')) ?></label>
+                <button type="submit" class="action-primary"><?= $escaper->escapeHtml($rollbackPreview ? __('Apply Rollback') : __('Apply Import')) ?></button>
+            </form>
+        </section>
+    <?php elseif ($clean && !$fresh): ?>
+        <div class="message message-notice"><?= $escaper->escapeHtml(__('This preview has expired or the profile revision changed. Run a new preview before applying.')) ?></div>
+    <?php endif; ?>
+</div>

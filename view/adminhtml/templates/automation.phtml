@@ -1,0 +1,352 @@
+<?php
+/** @var \KramKit\ProductImport\Block\Adminhtml\Automation $block */
+/** @var \Magento\Framework\Escaper $escaper */
+declare(strict_types=1);
+
+if (!$block->getData('authorized')) {
+    return;
+}
+$workflow = $block->getData('workflow');
+$definition = $workflow['definition'] ?? [];
+$profiles = $block->getData('profiles');
+$health = $block->getData('health');
+$id = (int)($workflow['id'] ?? 0);
+$revision = (int)($workflow['revision'] ?? 0);
+$action = $escaper->escapeUrl($block->actionUrl('automate'));
+$formKey = $escaper->escapeHtmlAttr($block->getFormKey());
+$channels = [
+    'email' => [__('Email'), ['address' => __('Recipient address')]],
+    'telegram' => [__('Telegram'), ['token' => __('Bot token'), 'chat' => __('Chat ID or username')]],
+    'slack' => [__('Slack'), ['url' => __('Incoming webhook URL')]],
+    'webhook' => [__('Webhook'), ['url' => __('HTTPS endpoint URL')]],
+];
+$renderStep = static function (array $step, int $index) use ($profiles, $escaper): void {
+    $prefix = 'workflow[steps][' . $index . ']';
+    $source = $step['source'] ?? 'profile';
+    ?>
+    <li class="kk-flow-step" data-flow-step>
+        <div class="kk-flow-step-heading">
+            <strong><?= $escaper->escapeHtml(__('Import profile')) ?></strong>
+            <div class="kk-flow-move">
+                <button type="button" class="action-default" data-flow-move="up"><?= $escaper->escapeHtml(__('Move up')) ?></button>
+                <button type="button" class="action-default" data-flow-move="down"><?= $escaper->escapeHtml(__('Move down')) ?></button>
+                <button type="button" class="action-default" data-flow-remove><?= $escaper->escapeHtml(__('Remove step')) ?></button>
+            </div>
+        </div>
+        <div class="kk-flow-fields">
+            <label>
+                <span><?= $escaper->escapeHtml(__('Profile')) ?></span>
+                <select class="admin__control-select" name="<?= $escaper->escapeHtmlAttr($prefix) ?>[profile_id]" data-field="profile_id" required>
+                    <option value=""><?= $escaper->escapeHtml(__('Choose a profile')) ?></option>
+                    <?php foreach ($profiles as $profile): ?>
+                        <option value="<?= (int)$profile['id'] ?>"
+                                data-configured-remote="<?= $profile['connection'] !== '' ? '1' : '0' ?>"
+                                <?= (int)($step['profile_id'] ?? 0) === $profile['id'] ? 'selected' : '' ?>>
+                            <?= $escaper->escapeHtml(__('%1 (#%2, revision %3)', $profile['name'], $profile['id'], $profile['revision'])) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <label>
+                <span><?= $escaper->escapeHtml(__('File source')) ?></span>
+                <select class="admin__control-select" name="<?= $escaper->escapeHtmlAttr($prefix) ?>[source]" data-field="source">
+                    <?php foreach (['profile' => __('Configured profile source'), 'all' => __('All files matching a mask'),
+                        'latest' => __('Newest file matching a mask')] as $value => $label): ?>
+                        <option value="<?= $escaper->escapeHtmlAttr($value) ?>" <?= $value === $source ? 'selected' : '' ?>>
+                            <?= $escaper->escapeHtml($label) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+        </div>
+        <div class="kk-flow-fields" data-flow-mask <?= $source === 'profile' ? 'hidden' : '' ?>>
+            <label>
+                <span><?= $escaper->escapeHtml(__('Filename mask')) ?></span>
+                <input class="admin__control-text" name="<?= $escaper->escapeHtmlAttr($prefix) ?>[mask]" data-field="mask"
+                       maxlength="128" placeholder="stock-*.csv" value="<?= $escaper->escapeHtmlAttr($step['mask'] ?? '') ?>">
+            </label>
+            <label class="kk-flow-check">
+                <input type="checkbox" name="<?= $escaper->escapeHtmlAttr($prefix) ?>[archive]" data-field="archive" value="1"
+                    <?= !empty($step['archive']) ? 'checked' : '' ?>>
+                <?= $escaper->escapeHtml(__('Move processed files to the archive')) ?>
+            </label>
+            <p data-flow-directory></p>
+        </div>
+    </li>
+    <?php
+};
+?>
+<div class="kk-import">
+    <div class="kk-import-toolbar">
+        <?php if ($block->canViewImports()): ?>
+            <a class="action-default" href="<?= $escaper->escapeUrl($block->actionUrl('index')) ?>">
+                <?= $escaper->escapeHtml(__('Back to Profiles')) ?>
+            </a>
+        <?php endif; ?>
+        <a class="action-default" href="<?= $escaper->escapeUrl($block->actionUrl('automation')) ?>#kk-flow-editor">
+            <?= $escaper->escapeHtml(__('New Workflow')) ?>
+        </a>
+        <a class="action-default" href="#kk-flow-health"><?= $escaper->escapeHtml(__('Integration Health')) ?></a>
+    </div>
+    <section class="kk-import-section" aria-labelledby="kk-flow-list">
+        <h2 id="kk-flow-list"><?= $escaper->escapeHtml(__('Workflows')) ?></h2>
+        <?php if (!$block->getData('workflows')): ?>
+            <p><?= $escaper->escapeHtml(__('No workflows have been saved.')) ?></p>
+        <?php else: ?>
+            <ul class="kk-flow-list">
+                <?php foreach ($block->getData('workflows') as $record): ?>
+                    <li>
+                        <a href="<?= $escaper->escapeUrl($block->actionUrl('automation', ['id' => (int)$record['id']])) ?>#kk-flow-editor">
+                            <?= $escaper->escapeHtml(__('%1 (#%2)', $record['name'], $record['id'])) ?>
+                        </a>
+                        <span><?= $escaper->escapeHtml(!$record['enabled'] ? __('Manual only') : ($record['next_run']
+                                ? __('Next scheduled run %1 UTC', $record['next_run']) : __('Schedule held for review'))) ?></span>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
+    </section>
+    <section class="kk-import-section" id="kk-flow-editor" aria-labelledby="kk-flow-editor-title">
+        <h2 id="kk-flow-editor-title"><?= $escaper->escapeHtml($id ? __('Edit %1', $workflow['name']) : __('Create a Workflow')) ?></h2>
+        <?php if (!$profiles): ?>
+            <p><?= $escaper->escapeHtml(__('Create an import profile before adding a workflow.')) ?></p>
+        <?php else: ?>
+            <form action="<?= $action ?>" method="post" autocomplete="off"
+                  data-mage-init="<?= $escaper->escapeHtmlAttr($block->initialization($id)) ?>">
+                <input type="hidden" name="form_key" value="<?= $formKey ?>">
+                <input type="hidden" name="id" value="<?= $id ?>">
+                <input type="hidden" name="revision" value="<?= $revision ?>">
+                <input type="hidden" name="operation" value="save">
+                <div class="kk-flow-fields">
+                    <label>
+                        <span><?= $escaper->escapeHtml(__('Workflow name')) ?></span>
+                        <input class="admin__control-text" name="workflow[name]" maxlength="120" required
+                               value="<?= $escaper->escapeHtmlAttr($workflow['name'] ?? '') ?>">
+                    </label>
+                    <label>
+                        <span><?= $escaper->escapeHtml(__('Five-field cron expression (UTC)')) ?></span>
+                        <input class="admin__control-text" name="workflow[expression]" maxlength="128" placeholder="15 6 * * MON-FRI"
+                               value="<?= $escaper->escapeHtmlAttr($workflow['expression'] ?? '') ?>">
+                    </label>
+                    <label>
+                        <span><?= $escaper->escapeHtml(__('Automatic retry attempts')) ?></span>
+                        <input class="admin__control-text" type="number" name="workflow[retries]" min="0" max="5"
+                               value="<?= (int)($definition['retries'] ?? 3) ?>" required>
+                    </label>
+                    <label class="kk-flow-check">
+                        <input type="checkbox" name="workflow[enabled]" value="1" <?= !empty($workflow['enabled']) ? 'checked' : '' ?>>
+                        <?= $escaper->escapeHtml(__('Enable recurring schedule')) ?>
+                    </label>
+                </div>
+                <h3><?= $escaper->escapeHtml(__('Import Sequence')) ?></h3>
+                <p><?= $escaper->escapeHtml(__('Steps run in order using the current profile revisions when you save. Keep profiles on the same website.')) ?></p>
+                <ol class="kk-flow-steps" data-flow-steps>
+                    <?php foreach ($definition['steps'] ?? [[]] as $index => $step): ?>
+                        <?php $renderStep($step, $index); ?>
+                    <?php endforeach; ?>
+                </ol>
+                <template data-flow-template><?php $renderStep([], 0); ?></template>
+                <button type="button" class="action-default" data-flow-add><?= $escaper->escapeHtml(__('Add Import Step')) ?></button>
+                <details class="kk-flow-notifications">
+                    <summary><?= $escaper->escapeHtml(__('Notifications')) ?></summary>
+                    <p><?= $escaper->escapeHtml(__('Selected channels receive failure and stop updates. Leave a saved destination field blank to keep its setting.')) ?></p>
+                    <label class="kk-flow-check">
+                        <input type="checkbox" name="workflow[notify]" value="1" <?= !empty($definition['notify']) ? 'checked' : '' ?>>
+                        <?= $escaper->escapeHtml(__('Also notify after successful runs')) ?>
+                    </label>
+                    <?php foreach ($channels as $channel => [$label, $fields]): ?>
+                        <?php $configured = in_array($channel, $definition['channels'] ?? [], true); ?>
+                        <fieldset data-flow-channel="<?= $escaper->escapeHtmlAttr($channel) ?>">
+                            <legend><?= $escaper->escapeHtml($configured ? __('%1 (configured)', $label) : $label) ?></legend>
+                            <label class="kk-flow-check">
+                                <input type="checkbox" value="1" data-flow-channel-enabled="<?= $escaper->escapeHtmlAttr($channel) ?>"
+                                    <?= $configured ? 'checked' : '' ?>>
+                                <?= $escaper->escapeHtml(__('Enable %1', $label)) ?>
+                            </label>
+                            <div class="kk-flow-fields">
+                                <?php foreach ($fields as $field => $fieldLabel): ?>
+                                    <label>
+                                        <span><?= $escaper->escapeHtml($fieldLabel) ?></span>
+                                        <input class="admin__control-text" type="password" autocomplete="new-password" maxlength="2048"
+                                               data-channel-field name="workflow[channels][<?= $escaper->escapeHtmlAttr($channel) ?>][<?= $escaper->escapeHtmlAttr($field) ?>]"
+                                            <?= $configured ? '' : 'disabled' ?>>
+                                    </label>
+                                <?php endforeach; ?>
+                            </div>
+                        </fieldset>
+                    <?php endforeach; ?>
+                </details>
+                <label class="kk-flow-check">
+                    <input type="checkbox" name="confirm" value="1" required>
+                    <?= $escaper->escapeHtml(__('I reviewed the ordered profiles, input sources and notification destinations.')) ?>
+                </label>
+                <button type="submit" class="action-primary"><?= $escaper->escapeHtml(__('Save Workflow')) ?></button>
+            </form>
+            <?php if ($id): ?>
+                <form class="kk-flow-run" action="<?= $action ?>" method="post">
+                    <input type="hidden" name="form_key" value="<?= $formKey ?>">
+                    <input type="hidden" name="operation" value="run">
+                    <input type="hidden" name="id" value="<?= $id ?>">
+                    <input type="hidden" name="revision" value="<?= $revision ?>">
+                    <label class="kk-flow-check">
+                        <input type="checkbox" name="confirm" value="1" required>
+                        <?= $escaper->escapeHtml(__('Run the saved workflow with its configured write permissions.')) ?>
+                    </label>
+                    <button type="submit" class="action-default"><?= $escaper->escapeHtml(__('Queue Saved Workflow')) ?></button>
+                </form>
+            <?php endif; ?>
+        <?php endif; ?>
+    </section>
+    <section class="kk-import-section" aria-labelledby="kk-flow-runs">
+        <h2 id="kk-flow-runs"><?= $escaper->escapeHtml(__('Recent Workflow Runs')) ?></h2>
+        <?php if (!$block->getData('runs')): ?>
+            <p><?= $escaper->escapeHtml(__('No workflow runs yet.')) ?></p>
+        <?php else: ?>
+            <div class="kk-import-table">
+                <table class="data-grid">
+                    <thead><tr>
+                        <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Run')) ?></th>
+                        <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Status')) ?></th>
+                        <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Import Reports')) ?></th>
+                        <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Notifications')) ?></th>
+                    </tr></thead>
+                    <tbody>
+                    <?php foreach ($block->getData('runs') as $run): ?>
+                        <tr>
+                            <td>
+                                <?= $escaper->escapeHtml(__('#%1 · Workflow #%2', $run['id'], $run['workflow_id'])) ?>
+                                <br><?= $escaper->escapeHtml(__('%1 UTC', $run['created_at'])) ?>
+                            </td>
+                            <td>
+                                <strong><?= $escaper->escapeHtml($block->workflowStatus($run['status'])) ?></strong>
+                                <?php if ($run['state']['message'] !== ''): ?>
+                                    <br><?= $escaper->escapeHtml(__($run['state']['message'])) ?>
+                                <?php endif; ?>
+                                <?php if ($run['status'] === 'backoff'): ?>
+                                    <br><?= $escaper->escapeHtml(__('Next check %1 UTC', $run['next_check'])) ?>
+                                <?php endif; ?>
+                                <?php if ((!$run['finished_at'] && $run['status'] !== 'notifying') || $run['status'] === 'waiting_file'): ?>
+                                    <form class="kk-flow-run" action="<?= $action ?>" method="post">
+                                        <input type="hidden" name="form_key" value="<?= $formKey ?>">
+                                        <input type="hidden" name="operation" value="<?= $run['status'] === 'waiting_file' ? 'resume' : 'stop' ?>">
+                                        <input type="hidden" name="id" value="<?= (int)$run['workflow_id'] ?>">
+                                        <input type="hidden" name="run_id" value="<?= (int)$run['id'] ?>">
+                                        <label class="kk-flow-check">
+                                            <input type="checkbox" name="confirm" value="1" required>
+                                            <?= $escaper->escapeHtml($run['status'] === 'waiting_file'
+                                                ? __('The missing file is available') : __('Hold future runs')) ?>
+                                        </label>
+                                        <button type="submit" class="action-default"><?= $escaper->escapeHtml($run['status'] === 'waiting_file'
+                                            ? __('Resume from Missing File') : __('Stop Run')) ?></button>
+                                    </form>
+                                <?php endif; ?>
+                            </td>
+                            <td>
+                                <?php foreach ($run['state']['links'] as $report => $step): ?>
+                                    <?php if ($block->canViewImports()): ?>
+                                        <a href="<?= $escaper->escapeUrl($block->actionUrl('report', ['id' => (int)$report])) ?>">
+                                            <?= $escaper->escapeHtml(__('Step %1, run #%2', $step, $report)) ?>
+                                        </a><br>
+                                    <?php else: ?>
+                                        <?= $escaper->escapeHtml(__('Step %1, run #%2', $step, $report)) ?><br>
+                                    <?php endif; ?>
+                                <?php endforeach; ?>
+                            </td>
+                            <td>
+                                <?php foreach ($run['state']['deliveries'] as $channel => $status): ?>
+                                    <?= $escaper->escapeHtml(__('%1 · %2', $channels[$channel][0], $block->workflowStatus($status))) ?><br>
+                                <?php endforeach; ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    </section>
+    <section class="kk-import-section" id="kk-flow-health" aria-labelledby="kk-flow-health-title">
+        <h2 id="kk-flow-health-title"><?= $escaper->escapeHtml(__('Integration Health')) ?></h2>
+        <?php if ($health): ?>
+            <p><?= $escaper->escapeHtml(__('Connection status reflects configuration. Profile results show observed import activity.')) ?></p>
+            <details open>
+                <summary><?= $escaper->escapeHtml(__('Profile Activity')) ?></summary>
+                <ul class="kk-flow-list">
+                    <?php foreach ($health['profiles'] as $profile): ?>
+                        <li>
+                            <strong><?= $escaper->escapeHtml($profile['name']) ?></strong>
+                            <?php if ($profile['alias']): ?>
+                                <span><?= $escaper->escapeHtml(__('Connection %1', $profile['alias'])) ?></span>
+                            <?php else: ?>
+                                <span><?= $escaper->escapeHtml($profile['local']['exists'] ? __('Profile file available') : __('No profile file')) ?></span>
+                            <?php endif; ?>
+                            <?php if ($profile['media']): ?>
+                                <span><?= $escaper->escapeHtml(__('Media connection %1', $profile['media'])) ?></span>
+                            <?php endif; ?>
+                            <?php if ($profile['run']): ?>
+                                <?php $last = $profile['run']; ?>
+                                <span><?= $escaper->escapeHtml(__('Import #%1 · %2', $last['id'], $block->workflowStatus($last['status']))) ?></span>
+                                <?php if ((int)$last['quarantined']): ?>
+                                    <span><?= $escaper->escapeHtml(__('%1 rows quarantined', $last['quarantined'])) ?></span>
+                                <?php endif; ?>
+                                <?php if (in_array($last['status'], ['queued','running'], true)
+                                    && $last['heartbeat'] && $last['heartbeat'] < gmdate('Y-m-d H:i:s', time() - 600)): ?>
+                                    <span><?= $escaper->escapeHtml(__('Over 10 minutes without worker progress')) ?></span>
+                                <?php endif; ?>
+                            <?php else: ?>
+                                <span><?= $escaper->escapeHtml(__('No current import result')) ?></span>
+                            <?php endif; ?>
+                            <?php if ($profile['next_run']): ?>
+                                <span><?= $escaper->escapeHtml($profile['next_run'] < gmdate('Y-m-d H:i:s', time() - 600)
+                                    ? __('Profile schedule overdue since %1 UTC', $profile['next_run'])
+                                    : __('Next profile import %1 UTC', $profile['next_run'])) ?></span>
+                            <?php endif; ?>
+                            <?php if ($profile['trigger']): ?>
+                                <span><?= $escaper->escapeHtml(__('Incoming trigger enabled')) ?></span>
+                            <?php endif; ?>
+                            <?php foreach ($profile['bindings'] as $binding): ?>
+                                <span><?= $escaper->escapeHtml(__('%1 · %2', $binding['module'], $block->workflowStatus($binding['status']))) ?></span>
+                            <?php endforeach; ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </details>
+            <details open>
+                <summary><?= $escaper->escapeHtml(__('Supplier Freshness')) ?></summary>
+                <?php if (!$health['suppliers']): ?>
+                    <p><?= $escaper->escapeHtml(__('No suppliers configured.')) ?></p>
+                <?php endif; ?>
+                <ul class="kk-flow-list">
+                    <?php foreach ($health['suppliers'] as $supplier): ?>
+                        <li>
+                            <strong><?= $escaper->escapeHtml(__('%1 · %2', $supplier['policy_name'], $supplier['supplier'])) ?></strong>
+                            <span><?= $escaper->escapeHtml($block->workflowStatus($supplier['status'])) ?></span>
+                            <?php if ($supplier['age_minutes'] !== null): ?>
+                                <span><?= $escaper->escapeHtml(__('Age %1 min · limit %2 min', $supplier['age_minutes'], $supplier['max_age_minutes'])) ?></span>
+                            <?php endif; ?>
+                            <?php if ($supplier['last_received_at']): ?>
+                                <span><?= $escaper->escapeHtml(__('Last received %1', $supplier['last_received_at'])) ?></span>
+                            <?php endif; ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </details>
+            <details>
+                <summary><?= $escaper->escapeHtml(__('Connection Aliases')) ?></summary>
+                <?php if (!$health['connections']): ?>
+                    <p><?= $escaper->escapeHtml(__('No supplier connections configured.')) ?></p>
+                <?php endif; ?>
+                <ul class="kk-flow-list">
+                    <?php foreach ($health['connections'] as $alias => $connection): ?>
+                        <li>
+                            <strong><?= $escaper->escapeHtml($alias) ?></strong>
+                            <span><?= $escaper->escapeHtml($block->workflowStatus($connection['status'])) ?></span>
+                            <?php if ($connection['type']): ?>
+                                <code><?= $escaper->escapeHtml($connection['type']) ?></code>
+                            <?php endif; ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </details>
+        <?php endif; ?>
+    </section>
+</div>

@@ -1,0 +1,462 @@
+<?php
+/** @var \KramKit\ProductImport\Block\Adminhtml\Profile $block */
+/** @var \Magento\Framework\Escaper $escaper */
+declare(strict_types=1);
+
+use KramKit\ProductImport\Block\Adminhtml\Profile;
+use KramKit\ProductImport\Model\Definition;
+
+$profile = $block->values();
+$saved = (array)$block->getData('profile');
+$pending = (array)$block->getData('pending');
+$id = (int)$profile['id'];
+$apply = $block->canApply();
+$protected = (bool)array_filter(array_intersect_key($saved, array_flip(Profile::PROTECTED_FIELDS)));
+$editable = $block->canManage() && ($apply || !$protected);
+$scope = $profile['mode'] === 'update' && (int)$profile['store_id'] !== 0 ? 'store' : $profile['mode'];
+$formKey = $escaper->escapeHtmlAttr($block->getFormKey());
+$fileTypes = '.csv,.tsv,.json,.xml,.xlsx,.ods,.zip,.gz';
+$steps = [__('Source'), __('Mapping'), __('Transformations'), __('Safeguards')];
+$limits = [
+    'min_rows' => [__('Minimum Source Rows'), 1, 1000000, __('Require at least this many records in the complete delivery.')],
+    'max_changes' => [__('Maximum Changed Rows'), 1, 1000000, __('Limit the number of planned creates and updates.')],
+    'max_price_change' => [__('Maximum Price Change (%)'), 0, 10000, __('Limit price increases and decreases per item. Use 0 to turn off the percentage check.')],
+    'max_qty_change' => [__('Maximum Quantity Change per Item'), 0, 100000000, __('Limit the absolute change in units. Use 0 to turn off this check.')],
+    'max_zero_stock' => [__('Maximum Zero-Quantity Changes'), 0, 1000000, __('Limit changes that set a source quantity to zero.')],
+    'max_unavailable' => [__('Maximum Out-of-Stock Changes'), 0, 1000000, __('Limit changes to the out-of-stock flag, including rows that still have a positive quantity.')],
+    'max_disabled' => [__('Maximum Product Disables'), 0, 1000000, __('Limit existing product updates that disable a product.')],
+    'max_shrink' => [__('Maximum Delivery Shrink (%)'), 0, 100, __('Compare the source row count with the last accepted delivery. Use 100 to allow any decrease within the minimum row limit.')],
+    'max_age_minutes' => [__('Maximum File Age (Minutes)'), 0, 525600, __('Check the inbox file modification time before processing. Use 0 to turn off this check.')],
+    'batch_size' => [__('Batch Size'), 1, 2000, __('Set the maximum number of rows per processing batch.')],
+    'workers' => [__('Worker Count'), 1, 8, __('Concurrent writes are available for price and inventory imports.')],
+];
+$input = static function (string $key, $label, string $type = 'text', $hint = '', array $attributes = []) use ($profile, $escaper): void {
+    ?>
+    <div class="kk-field">
+        <label for="kk-<?= $escaper->escapeHtmlAttr($key) ?>"><?= $escaper->escapeHtml($label) ?></label>
+        <input class="admin__control-text" id="kk-<?= $escaper->escapeHtmlAttr($key) ?>"
+               type="<?= $escaper->escapeHtmlAttr($type) ?>" name="profile[<?= $escaper->escapeHtmlAttr($key) ?>]"
+               value="<?= $escaper->escapeHtmlAttr($profile[$key]) ?>"
+            <?php if ($hint !== ''): ?>
+               aria-describedby="kk-<?= $escaper->escapeHtmlAttr($key) ?>-note"
+            <?php endif; ?>
+            <?php foreach ($attributes as $attribute => $value): ?>
+                <?= $escaper->escapeHtmlAttr($attribute) ?>="<?= $escaper->escapeHtmlAttr($value) ?>"
+            <?php endforeach; ?>>
+        <?php if ($hint !== ''): ?>
+            <p id="kk-<?= $escaper->escapeHtmlAttr($key) ?>-note" class="kk-hint"><?= $escaper->escapeHtml($hint) ?></p>
+        <?php endif; ?>
+    </div>
+    <?php
+};
+$select = static function (string $key, $label, array $options, $hint = '', bool $disabled = false) use ($profile, $escaper): void {
+    ?>
+    <div class="kk-field">
+        <label for="kk-<?= $escaper->escapeHtmlAttr($key) ?>"><?= $escaper->escapeHtml($label) ?></label>
+        <select class="admin__control-select" id="kk-<?= $escaper->escapeHtmlAttr($key) ?>"
+                name="profile[<?= $escaper->escapeHtmlAttr($key) ?>]" <?= $disabled ? 'disabled' : '' ?>
+            <?php if ($hint !== ''): ?>
+                aria-describedby="kk-<?= $escaper->escapeHtmlAttr($key) ?>-note"
+            <?php endif; ?>
+                required>
+            <?php foreach ($options as $value => $option): ?>
+                <option value="<?= $escaper->escapeHtmlAttr($value) ?>"
+                    <?= (string)$value === (string)$profile[$key] ? 'selected' : '' ?>><?= $escaper->escapeHtml($option) ?></option>
+            <?php endforeach; ?>
+        </select>
+        <?php if ($hint !== ''): ?>
+            <p id="kk-<?= $escaper->escapeHtmlAttr($key) ?>-note" class="kk-hint"><?= $escaper->escapeHtml($hint) ?></p>
+        <?php endif; ?>
+    </div>
+    <?php
+};
+$checkbox = static function (string $key, $label) use ($profile, $escaper): void {
+    ?>
+    <div class="kk-import-checkbox">
+        <input type="hidden" name="profile[<?= $escaper->escapeHtmlAttr($key) ?>]" value="0">
+        <input type="checkbox" id="kk-<?= $escaper->escapeHtmlAttr($key) ?>"
+               name="profile[<?= $escaper->escapeHtmlAttr($key) ?>]" value="1" <?= $profile[$key] ? 'checked' : '' ?>>
+        <label for="kk-<?= $escaper->escapeHtmlAttr($key) ?>"><?= $escaper->escapeHtml($label) ?></label>
+    </div>
+    <?php
+};
+$json = $profile['transforms_json'] ?? json_encode(
+    (object)$profile['transforms'],
+    JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+);
+?>
+<div class="kk-import">
+    <div class="kk-import-toolbar">
+        <a href="<?= $escaper->escapeUrl($block->actionUrl('index')) ?>" class="action-default"><?= $escaper->escapeHtml(__('Back to Profiles')) ?></a>
+        <a href="<?= $escaper->escapeUrl($block->actionUrl('policies')) ?>" class="action-default"><?= $escaper->escapeHtml(__('Supplier Sourcing')) ?></a>
+        <?php if ($block->canConnect()): ?>
+            <a class="action-default" href="<?= $escaper->escapeUrl($block->actionUrl('connections')) ?>"><?= $escaper->escapeHtml(__('Supplier Connections')) ?></a>
+        <?php endif; ?>
+        <?php if ($id): ?>
+            <a href="<?= $escaper->escapeUrl($block->actionUrl('history', ['profile_id' => $id])) ?>"
+                class="action-default"><?= $escaper->escapeHtml(__('Profile History')) ?></a>
+            <a href="#kk-profile-run" class="action-default"><?= $escaper->escapeHtml(__('Saved Profile Actions')) ?></a>
+        <?php endif; ?>
+    </div>
+
+    <?php if ($saved): ?>
+        <h2><?= $escaper->escapeHtml($saved['name']) ?></h2>
+    <?php endif; ?>
+    <?php if (!$editable): ?>
+        <div class="message message-notice">
+            <?= $escaper->escapeHtml($block->canManage()
+                ? __('Apply Imports permission is required to edit or upload to this connected profile.')
+                : __('Your role has read-only access to this profile.')) ?>
+        </div>
+    <?php elseif ($pending): ?>
+        <div class="message message-notice"><?= $escaper->escapeHtml(__('Your submitted settings are shown below. Review the save error and try again.')) ?></div>
+    <?php endif; ?>
+
+    <datalist id="kk-connection-aliases">
+        <?php foreach ($block->getData('aliases') ?? [] as $alias): ?>
+            <option value="<?= $escaper->escapeHtmlAttr($alias) ?>"></option>
+        <?php endforeach; ?>
+    </datalist>
+    <form id="kk-import-profile" method="post" action="<?= $escaper->escapeUrl($block->actionUrl('save')) ?>"
+          data-mage-init='{"KramKit_ProductImport/js/profile":{}}'
+          data-sample-url="<?= $escaper->escapeHtmlAttr($block->actionUrl('sample')) ?>"
+          data-editable="<?= $editable ? '1' : '0' ?>" data-saved="<?= $id ? '1' : '0' ?>"
+          data-pending="<?= $pending ? '1' : '0' ?>">
+        <input type="hidden" name="form_key" value="<?= $formKey ?>">
+        <input type="hidden" name="id" value="<?= (int)$id ?>">
+        <input type="hidden" name="revision" value="<?= (int)$profile['revision'] ?>">
+        <input type="hidden" name="profile[mapping_editor]" value="1">
+
+        <nav class="kk-steps" aria-label="<?= $escaper->escapeHtmlAttr(__('Profile Setup Steps')) ?>" data-kk-navigation hidden>
+            <?php foreach ($steps as $i => $label): ?>
+                <button type="button" class="action-default" data-kk-step="<?= (int)$i ?>"
+                        aria-controls="kk-setup-<?= (int)$i ?>"><?= $escaper->escapeHtml($label) ?></button>
+            <?php endforeach; ?>
+        </nav>
+
+        <fieldset id="kk-setup-0" class="kk-import-section kk-panel" data-kk-panel<?= $editable ? '' : ' disabled' ?>>
+            <legend><?= $escaper->escapeHtml($steps[0]) ?></legend>
+            <div class="kk-field-grid">
+                <?php
+                $input('name', __('Profile Name'), 'text', '', ['maxlength' => 120, 'required' => 'required']);
+                $input('filename', __('Inbox Filename'), 'text', __('Use a unique filename, such as supplier.csv. Its extension determines the parser.'),
+                    ['maxlength' => 128, 'required' => 'required', 'pattern' => '[A-Za-z0-9][A-Za-z0-9_\-]*\.(csv|tsv|json|xml|xlsx|ods|zip|gz)']);
+                $select('mode', __('Import Mode'), $block->modes(), __('Use Catalog Import for relationships, categories, attributes, and media.'));
+                $select('website_id', __('Website'), ['' => __('Select a Website')] + $block->websiteOptions());
+                $select('store_id', __('Store View'), $block->storeOptions(),
+                    __('Use a specific store view for localized text updates or as the default scope for Catalog Import. Catalog rows can set their own store view using store_view_code.'));
+                $input('default_source', __('Default Inventory Source'), 'text', __('The Magento inventory source used when a row supplies no source code.'),
+                    ['maxlength' => 255, 'required' => 'required']);
+                $select('delimiter', __('Field Delimiter'), $block->delimiters(), __('Used for delimited text. TSV always uses tabs.'));
+                $select('encoding', __('Text Encoding'), ['auto' => __('Auto-detect')] + array_combine(
+                    array_slice(Definition::ENCODINGS, 1), array_slice(Definition::ENCODINGS, 1)
+                ));
+                $input('identifier', __('Product Identifier Attribute'), 'text',
+                    __('Map sku, entity_id or a global text attribute such as ean to SKU. In Catalog, combine attributes with + and map their own fields alongside SKU.'),
+                    ['maxlength' => 182, 'pattern' => '[a-z][a-z0-9_]{0,59}(\+[a-z][a-z0-9_]{0,59}){0,2}', 'required' => 'required']);
+                $input('record_path', __('JSON or XML Record Path'), 'text', __('Use a dotted path such as feed.items or catalog.products.product when records are nested.'), ['maxlength' => 256]);
+                ?>
+            </div>
+            <?php if ($editable): ?>
+                <div class="kk-sample" data-kk-sample-box hidden>
+                    <h2><?= $escaper->escapeHtml(__('Preview a Local File')) ?></h2>
+                    <p id="kk-sample-help"><?= $escaper->escapeHtml(__('Inspect the first 20 records and discover column names before saving. This file stays out of the import inbox.')) ?></p>
+                    <div class="kk-import-inline">
+                        <label for="kk-sample-file"><?= $escaper->escapeHtml(__('Sample File')) ?></label>
+                        <input type="file" id="kk-sample-file" accept="<?= $escaper->escapeHtmlAttr($fileTypes) ?>" aria-describedby="kk-sample-help">
+                        <button type="button" class="action-secondary" data-kk-sample><?= $escaper->escapeHtml(__('Preview File')) ?></button>
+                        <?php if ($id && $apply): ?>
+                            <button type="button" class="action-default" data-kk-inbox-sample><?= $escaper->escapeHtml(__('Check Inbox Mapping')) ?></button>
+                        <?php endif; ?>
+                    </div>
+                    <p data-kk-sample-status class="kk-hint" role="status" aria-live="polite"></p>
+                    <div class="kk-import-inline" data-kk-recommendation hidden>
+                        <span data-kk-layout></span>
+                        <button type="button" class="action-default" data-kk-recommend-mode hidden></button>
+                    </div>
+                    <div data-kk-sample-results class="kk-import-table" hidden></div>
+                </div>
+            <?php endif; ?>
+        </fieldset>
+
+        <fieldset id="kk-setup-1" class="kk-import-section kk-panel" data-kk-panel<?= $editable ? '' : ' disabled' ?>>
+            <legend><?= $escaper->escapeHtml($steps[1]) ?></legend>
+            <p><?= $escaper->escapeHtml(__('Drag a detected source column onto a destination or select its name in the source field. Enter an exact name for columns outside the sample.')) ?></p>
+            <p data-kk-catalog-help <?= $scope === 'catalog' ? '' : 'hidden' ?>>
+                <?= $escaper->escapeHtml(__('Leave the mapping empty to use the Magento field codes in the file. If you map one column, include SKU and every field to import.')) ?>
+            </p>
+            <?php if ($editable): ?>
+                <div class="kk-import-inline kk-mapping-tools" data-kk-mapping-tools hidden>
+                    <label for="kk-template"><?= $escaper->escapeHtml(__('Mapping Template')) ?></label>
+                    <select class="admin__control-select" id="kk-template">
+                        <?php foreach ($block->modes() as $mode => $label): ?>
+                            <option value="<?= $escaper->escapeHtmlAttr($mode) ?>"
+                                <?= $mode === $profile['mode'] ? 'selected' : '' ?>><?= $escaper->escapeHtml($label) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <button type="button" class="action-default" data-kk-template><?= $escaper->escapeHtml(__('Use Template')) ?></button>
+                    <button type="button" class="action-secondary" data-kk-suggest disabled><?= $escaper->escapeHtml(__('Fill Suggested Columns')) ?></button>
+                    <button type="button" class="action-default" data-kk-add-field <?= $scope === 'catalog' ? '' : 'hidden' ?>>
+                        <?= $escaper->escapeHtml(__('Add Magento Field')) ?>
+                    </button>
+                </div>
+                <p class="kk-hint" role="status" data-kk-map-status></p>
+            <?php endif; ?>
+            <section class="kk-column-browser" data-kk-column-browser hidden aria-label="<?= $escaper->escapeHtmlAttr(__('Detected Source Columns')) ?>">
+                <h3><?= $escaper->escapeHtml(__('Detected Source Columns')) ?></h3>
+                <div class="kk-column-list" data-kk-column-list></div>
+            </section>
+            <div class="kk-map-conflicts" data-kk-map-conflicts hidden></div>
+            <datalist id="kk-sample-columns"></datalist>
+            <details class="kk-import-section" data-kk-filters <?= !empty($profile['filters']) ? 'open' : '' ?>>
+                <summary><?= $escaper->escapeHtml(__('Filter Source Rows')) ?></summary>
+                <p class="kk-hint"><?= $escaper->escapeHtml(__('Compare original column values before transformations. Use groups to combine AND and OR conditions.')) ?></p>
+                <input type="hidden" name="profile[filters_json]" value="<?= $escaper->escapeHtmlAttr(
+                    $profile['filters_json'] ?? json_encode((object)$profile['filters'], JSON_THROW_ON_ERROR)
+                ) ?>">
+                <div data-kk-filter-tree></div>
+            </details>
+            <div class="kk-mapping-grid" data-kk-mapping>
+                <?php foreach ($block->mappingRows($profile) as $i => $row): ?>
+                    <?php
+                    $target = $row['target'];
+                    $for = $row['custom'] ? 'catalog' : $block->appliesTo($target);
+                    $shown = in_array($scope, explode(' ', $for), true);
+                    $prefix = 'profile[mapping_rows][' . $i . ']';
+                    ?>
+                    <div class="kk-mapping-row" data-kk-for="<?= $escaper->escapeHtmlAttr($for) ?>" <?= $shown ? '' : 'hidden' ?>>
+                        <?php if ($row['custom']): ?>
+                            <label class="kk-field">
+                                <span><?= $escaper->escapeHtml(__('Magento Field Code')) ?></span>
+                                <input class="admin__control-text" type="text" name="<?= $escaper->escapeHtmlAttr($prefix) ?>[target]"
+                                       data-kk-target value="<?= $escaper->escapeHtmlAttr($target) ?>" maxlength="64" <?= $shown ? '' : 'disabled' ?>>
+                            </label>
+                        <?php else: ?>
+                            <input type="hidden" name="<?= $escaper->escapeHtmlAttr($prefix) ?>[target]" data-kk-target
+                                   value="<?= $escaper->escapeHtmlAttr($target) ?>" <?= $shown ? '' : 'disabled' ?>>
+                        <?php endif; ?>
+                        <label class="kk-field">
+                            <span><?= $escaper->escapeHtml($row['label'] ?? __('Source Column')) ?></span>
+                            <input class="admin__control-text" type="text" name="<?= $escaper->escapeHtmlAttr($prefix) ?>[source]"
+                                   data-kk-source list="kk-sample-columns" value="<?= $escaper->escapeHtmlAttr($row['source']) ?>"
+                                   maxlength="256" autocomplete="off" <?= $shown ? '' : 'disabled' ?>>
+                        </label>
+                        <?php if ($row['custom'] && $editable): ?>
+                            <button type="button" class="action-default" data-kk-remove-field><?= $escaper->escapeHtml(__('Remove Field')) ?></button>
+                        <?php endif; ?>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+            <template data-kk-field-template>
+                <div class="kk-mapping-row" data-kk-for="catalog">
+                    <label class="kk-field">
+                        <span><?= $escaper->escapeHtml(__('Magento Field Code')) ?></span>
+                        <input class="admin__control-text" type="text" data-kk-target maxlength="64">
+                    </label>
+                    <label class="kk-field">
+                        <span><?= $escaper->escapeHtml(__('Source Column')) ?></span>
+                        <input class="admin__control-text" type="text" data-kk-source list="kk-sample-columns"
+                               maxlength="256" autocomplete="off">
+                    </label>
+                    <button type="button" class="action-default" data-kk-remove-field><?= $escaper->escapeHtml(__('Remove Field')) ?></button>
+                </div>
+            </template>
+        </fieldset>
+
+        <fieldset id="kk-setup-2" class="kk-import-section kk-panel" data-kk-panel<?= $editable ? '' : ' disabled' ?>>
+            <legend><?= $escaper->escapeHtml($steps[2]) ?></legend>
+            <p><?= $escaper->escapeHtml(__('Build an ordered sequence for each target field. To convert a supplier price, normalize the decimals, multiply by a fixed exchange rate, add markup, then round.')) ?></p>
+            <?php if ($editable): ?>
+                <div class="kk-builder" data-kk-builder hidden>
+                    <div class="kk-rule-workspace">
+                        <section aria-label="<?= $escaper->escapeHtmlAttr(__('Transformation Editor')) ?>">
+                            <label class="kk-field">
+                                <span><?= $escaper->escapeHtml(__('Target Field')) ?></span>
+                                <select class="admin__control-select" data-kk-rule-target></select>
+                            </label>
+                            <div data-kk-rules></div>
+                            <p data-kk-rule-status role="status" aria-live="polite" class="kk-hint"></p>
+                        </section>
+                        <section class="kk-rule-preview" aria-labelledby="kk-rule-preview-title">
+                            <h3 id="kk-rule-preview-title"><?= $escaper->escapeHtml(__('Sample Row Preview')) ?></h3>
+                            <p class="kk-hint"><?= $escaper->escapeHtml(__('Shows your proposed source values and local validation. Run Preview checks the complete file against Magento.')) ?></p>
+                            <label class="kk-field" data-kk-row-select hidden>
+                                <span><?= $escaper->escapeHtml(__('Sample Record')) ?></span>
+                                <select class="admin__control-select" data-kk-preview-row></select>
+                            </label>
+                            <p data-kk-preview-status role="status" aria-live="polite" class="kk-hint"></p>
+                            <div data-kk-preview-result></div>
+                        </section>
+                    </div>
+                    <template data-kk-operations>
+                        <select class="admin__control-select">
+                            <?php foreach ([
+                                'trim' => __('Trim Spaces'), 'lower' => __('Lowercase'), 'upper' => __('Uppercase'),
+                                'prefix' => __('Add Prefix'), 'suffix' => __('Add Suffix'), 'default' => __('Fill a Blank'),
+                                'constant' => __('Set a Fixed Value'), 'replace' => __('Replace Text'), 'map' => __('Map Exact Values'),
+                                'lookup' => __('Look Up a Value'), 'combine' => __('Combine Source Fields'), 'split' => __('Extract a Segment'),
+                                'calculate' => __('Calculate with a Source Field'), 'if' => __('If / Else'),
+                                'decimal_comma' => __('Parse Decimal Comma'), 'decimal_point' => __('Parse Decimal Point'),
+                                'add' => __('Add Amount'), 'multiply' => __('Multiply'), 'markup' => __('Markup (%)'),
+                                'discount' => __('Discount (%)'), 'margin' => __('Gross Margin (%)'), 'currency' => __('Currency Exchange Rate'),
+                                'buffer' => __('Subtract Stock Buffer'), 'floor' => __('Minimum Value'), 'ceiling' => __('Maximum Value'),
+                                'round' => __('Round to Decimal Places'), 'ending_99' => __('Set Price Ending to .99'),
+                            ] as $value => $label): ?>
+                                <option value="<?= $escaper->escapeHtmlAttr($value) ?>"><?= $escaper->escapeHtml($label) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </template>
+                </div>
+            <?php endif; ?>
+            <details class="kk-json" <?= !$editable || $pending ? 'open' : '' ?>>
+                <summary><?= $escaper->escapeHtml(__('Transformation JSON')) ?></summary>
+                <label class="kk-field" for="kk-transforms">
+                    <span><?= $escaper->escapeHtml(__('Steps by Target Field')) ?></span>
+                    <textarea class="admin__control-textarea" id="kk-transforms" name="profile[transforms_json]" rows="10"
+                              spellcheck="false"><?= $escaper->escapeHtml($json) ?></textarea>
+                </label>
+            </details>
+        </fieldset>
+
+        <fieldset id="kk-setup-3" class="kk-import-section kk-panel" data-kk-panel<?= $editable ? '' : ' disabled' ?>>
+            <legend><?= $escaper->escapeHtml($steps[3]) ?></legend>
+            <div class="kk-field-grid">
+                <?php foreach ($limits as $key => [$label, $min, $max, $hint]):
+                    $input($key, $label, 'number', $hint, ['min' => $min, 'max' => $max, 'required' => 'required']);
+                endforeach; ?>
+                <?php $input('version_column', __('Snapshot Version Column'), 'text',
+                    __('For other versioned feeds, enter the exact source column with the same positive, increasing version on every row. Supplier mode uses the mapped Snapshot Version.'),
+                    ['maxlength' => 256, 'list' => 'kk-sample-columns']); ?>
+            </div>
+            <details class="kk-import-section">
+                <summary><?= $escaper->escapeHtml(__('Catalog and Stock Controls')) ?></summary>
+                <div class="kk-field-grid">
+                    <?php
+                    $select('stock_operation', __('Stock Quantity Mode'), ['absolute' => __('Set Quantity'),
+                        'adjust' => __('Apply Signed Adjustments')], __('Adjustments require a unique increasing operation version and signed quantities such as +5 or -3.'));
+                    $input('manifest_column', __('Complete Delivery Count Column'), 'text',
+                        __('Leave blank to ignore missing products. For full Update or Upsert feeds only, enter a repeated total count column to disable missing managed products and restore them on return. Requires a version and no status mapping.'),
+                        ['maxlength' => 256, 'list' => 'kk-sample-columns']);
+                    ?>
+                </div>
+                <?php
+                $checkbox('forecast', __('Estimate salable stock for this website (one warehouse per SKU in this file)'));
+                $checkbox('preserve_edits', __('Preserve manual product edits after the first Update, Upsert or Prices import'));
+                $checkbox('group_related', __('Keep related Catalog records together across input batches'));
+                $checkbox('identity_create', __('Create unmatched Catalog products using separate SKU and identity columns'));
+                ?>
+            </details>
+            <?php
+            $checkbox('allow_zero_price', __('Allow zero prices'));
+            $checkbox('skip_invalid', __('Quarantine invalid rows in independent imports'));
+            $checkbox('adaptive', __('Adjust batch sizes to recent processing time'));
+            $checkbox('html', __('Allow sanitized description HTML in Catalog Import'));
+            ?>
+            <h2><?= $escaper->escapeHtml(__('Automation and Integrations')) ?></h2>
+            <div class="kk-field-grid">
+                <?php
+                $select('schedule', __('Run Schedule'), $block->schedules(), __('Scheduled runs can apply validated imports automatically.'), !$apply);
+                if ($apply || $protected) {
+                    $input('connection', __('Supplier Connection Alias'), 'text', __('Use a saved or deployment-configured connection alias. Leave blank for the local inbox.'),
+                        ['maxlength' => 64, 'list' => 'kk-connection-aliases']);
+                    $input('media_connection', __('Media Connection Alias'), 'text',
+                        __('Use a deployment-configured alias for product media.'), ['maxlength' => 64]);
+                    $input('after_profile_id', __('Next Profile ID'), 'number',
+                        __('Run the selected scheduled profile after this profile succeeds. Use 0 when unused.'),
+                        ['min' => 0, 'max' => 4294967295, 'required' => 'required']);
+                    $input('shadow_days', __('Minimum Shadow Days'), 'number',
+                        __('Require this many days of comparison results before switching an automated profile to writes.'),
+                        ['min' => 7, 'max' => 30, 'required' => 'required']);
+                    if (!empty($saved['shadow'])) {
+                        $input('cutover_run', __('Cutover Preview Run ID'), 'number',
+                            __('Enter the reviewed shadow comparison run ID when turning off shadow mode.'),
+                            ['min' => 0, 'max' => 4294967295]);
+                    }
+                    $input('policy_id', __('Sourcing Policy ID'), 'number', __('Find this ID on the Supplier Sourcing page. Supplier profiles must match the policy website and source.'),
+                        ['min' => 0, 'max' => 4294967295, 'required' => 'required']);
+                    $input('supplier', __('Supplier Code'), 'text', __('Use the exact code from the sourcing policy.'), ['maxlength' => 64]);
+                    foreach ([
+                        'feed_id' => [__('Product Feed Profile ID'), __('Refresh that feed after a completed import.')],
+                        'webhook_id' => [__('Webhook Endpoint ID'), __('Send an import completion event to that endpoint.')],
+                        'export_id' => [__('Order Export Profile ID'), __('Route eligible supplier orders through that export profile.')],
+                    ] as $key => [$label, $hint]) {
+                        $input($key, $label, 'number', $hint . ' ' . __('Use 0 when unused.'),
+                            ['min' => 0, 'max' => 4294967295, 'required' => 'required']);
+                    }
+                }
+                ?>
+            </div>
+            <?php if ($apply): ?>
+                <?php
+                $checkbox('shadow', __('Run on schedule in comparison-only shadow mode'));
+                $checkbox('trigger_enabled', __('Allow configured endpoint-triggered runs'));
+                $joinJson = $profile['join_json'] ?? ($profile['join'] ? json_encode(
+                    $profile['join'],
+                    JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+                ) : '');
+                ?>
+                <details class="kk-json" <?= $joinJson !== '' ? 'open' : '' ?>>
+                    <summary><?= $escaper->escapeHtml(__('Join a Second File')) ?></summary>
+                    <label class="kk-field" for="kk-join">
+                        <span><?= $escaper->escapeHtml(__('Secondary File Join JSON')) ?></span>
+                        <textarea class="admin__control-textarea" id="kk-join" name="profile[join_json]" rows="5"
+                                  spellcheck="false" aria-describedby="kk-join-note"><?= $escaper->escapeHtml($joinJson) ?></textarea>
+                    </label>
+                    <p id="kk-join-note" class="kk-hint"><?= $escaper->escapeHtml(
+                        __('Enter the secondary profile ID, exact key columns, and a prefix for its fields. Leave blank to import one file.')
+                    ) ?></p>
+                    <code><?= $escaper->escapeHtml('{"profile_id":2,"left":"SKU","right":"Item","prefix":"aux_","required":1}') ?></code>
+                </details>
+            <?php endif; ?>
+            <?php if ($apply || !empty($saved['seo_check'])): ?>
+                <?php if ($apply): ?><input type="hidden" name="profile[seo_check]" value="0"><?php endif; ?>
+                <div class="kk-import-checkbox">
+                    <input type="checkbox" name="profile[seo_check]" id="kk-seo" value="1" <?= $profile['seo_check'] ? 'checked' : '' ?> <?= $apply ? '' : 'disabled' ?>>
+                    <label for="kk-seo"><?= $escaper->escapeHtml(__('Run the optional SEO Suite URL key check')) ?></label>
+                </div>
+            <?php endif; ?>
+        </fieldset>
+
+        <?php if ($editable): ?>
+            <div class="kk-import-toolbar kk-setup-actions">
+                <button type="button" class="action-default" data-kk-back hidden><?= $escaper->escapeHtml(__('Back')) ?></button>
+                <button type="button" class="action-secondary" data-kk-next hidden><?= $escaper->escapeHtml(__('Continue')) ?></button>
+                <button type="submit" class="action-primary" data-kk-save><?= $escaper->escapeHtml(__('Save Profile')) ?></button>
+            </div>
+        <?php endif; ?>
+    </form>
+
+    <?php if ($saved): ?>
+        <section id="kk-profile-run" class="kk-import-section" aria-labelledby="kk-run-title">
+            <h2 id="kk-run-title"><?= $escaper->escapeHtml(__('Run the Saved Profile')) ?></h2>
+            <p><?= $escaper->escapeHtml(__('Use the saved revision and inbox file to check which Magento values would change.')) ?></p>
+            <?php if ($block->canManage()): ?>
+                <form action="<?= $escaper->escapeUrl($block->actionUrl('preview')) ?>" method="post" class="kk-import-inline">
+                    <input type="hidden" name="form_key" value="<?= $formKey ?>">
+                    <input type="hidden" name="id" value="<?= (int)$id ?>">
+                    <button type="submit" class="action-primary"><?= $escaper->escapeHtml(__('Run Preview')) ?></button>
+                    <?php if ($apply): ?>
+                        <label class="kk-import-checkbox"><input type="checkbox" name="queue" value="1"><?= $escaper->escapeHtml(__('Queue in Background')) ?></label>
+                    <?php endif; ?>
+                </form>
+            <?php endif; ?>
+        </section>
+        <?php if ($editable): ?>
+            <section class="kk-import-section" aria-labelledby="kk-upload-title">
+                <h2 id="kk-upload-title"><?= $escaper->escapeHtml(__('Upload Inbox File')) ?></h2>
+                <p id="kk-upload-note"><?= $escaper->escapeHtml(__('Upload the complete file in the format used by %1. This replaces the current inbox file.', $saved['filename'])) ?></p>
+                <?php if ($saved['schedule']): ?>
+                    <div class="message message-warning"><?= $escaper->escapeHtml(__('The next eligible scheduled run can automatically apply this file.')) ?></div>
+                <?php endif; ?>
+                <form method="post" enctype="multipart/form-data" action="<?= $escaper->escapeUrl($block->actionUrl('upload')) ?>" class="kk-import-inline">
+                    <input type="hidden" name="form_key" value="<?= $formKey ?>">
+                    <input type="hidden" name="id" value="<?= (int)$id ?>">
+                    <input type="hidden" name="revision" value="<?= (int)$saved['revision'] ?>">
+                    <label for="kk-upload"><?= $escaper->escapeHtml(__('Import File')) ?></label>
+                    <input type="file" id="kk-upload" name="import_file" required accept="<?= $escaper->escapeHtmlAttr($fileTypes) ?>" aria-describedby="kk-upload-note">
+                    <button type="submit" class="action-default"><?= $escaper->escapeHtml(__('Upload File')) ?></button>
+                </form>
+            </section>
+        <?php endif; ?>
+    <?php endif; ?>
+</div>

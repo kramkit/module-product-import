@@ -1,0 +1,18 @@
+[
+  {
+    "sku": "DEMO-001",
+    "name": "Canvas Tote",
+    "price": "19.95",
+    "weight": "0.35",
+    "qty": "24",
+    "source_code": "default"
+  },
+  {
+    "sku": "DEMO-002",
+    "name": "Travel Mug",
+    "price": "12.50",
+    "weight": "0.42",
+    "qty": "18",
+    "source_code": "default"
+  }
+]

@@ -1,0 +1,12 @@
+{
+    "name": "Warehouse availability",
+    "filename": "warehouse.csv",
+    "mode": "stock",
+    "website_id": 1,
+    "delimiter": "semicolon",
+    "default_source": "default",
+    "mapping": {"sku": "Item", "qty": "OnHand", "source_code": "Depot"},
+    "max_changes": 500,
+    "max_zero_stock": 10,
+    "schedule": 0
+}

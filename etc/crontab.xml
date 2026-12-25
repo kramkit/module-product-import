@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Cron:etc/crontab.xsd">
+    <group id="default">
+        <job name="kramkit_import_workflows" instance="KramKit\ProductImport\Cron\Automation" method="execute">
+            <schedule>* * * * *</schedule>
+        </job>
+        <job name="kramkit_import_supplier_automation" instance="KramKit\ProductImport\Model\Fulfillment\AutomationCron" method="execute">
+            <schedule>*/5 * * * *</schedule>
+        </job>
+        <job name="kramkit_product_import" instance="KramKit\ProductImport\Cron\Import" method="execute">
+            <schedule>*/5 * * * *</schedule>
+        </job>
+        <job name="kramkit_product_import_route_cleanup" instance="KramKit\ProductImport\Model\Integration\RouteLedger" method="prune">
+            <schedule>17 3 * * *</schedule>
+        </job>
+        <job name="kramkit_import_stale_stock" instance="KramKit\ProductImport\Model\Supplier\ReviewCron" method="execute">
+            <schedule>*/5 * * * *</schedule>
+        </job>
+        <job name="kramkit_import_order_retry" instance="KramKit\ProductImport\Model\Fulfillment\RetryCron" method="execute">
+            <schedule>*/5 * * * *</schedule>
+        </job>
+    </group>
+</config>

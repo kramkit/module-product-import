@@ -1,0 +1,143 @@
+<?php
+/** @var \KramKit\ProductImport\Block\Adminhtml\Workspace $block */
+/** @var \Magento\Framework\Escaper $escaper */
+declare(strict_types=1);
+
+$profiles = $block->getData('profiles');
+$restricted = (bool)$block->getData('restricted');
+$modes = $block->modes();
+$schedules = $block->schedules();
+?>
+<div class="kk-import">
+    <div class="kk-import-toolbar">
+        <?php if (!$restricted): ?>
+        <a href="<?= $escaper->escapeUrl($block->deskUrl('profiles')) ?>" class="action-default">
+            <?= $escaper->escapeHtml(__('Import Operations')) ?>
+        </a>
+        <a href="<?= $escaper->escapeUrl($block->actionUrl('policies')) ?>" class="action-default">
+            <?= $escaper->escapeHtml(__('Supplier Sourcing')) ?>
+        </a>
+        <?php endif; ?>
+        <a href="<?= $escaper->escapeUrl($block->actionUrl('history')) ?>" class="action-default">
+            <?= $escaper->escapeHtml(__('Import History')) ?>
+        </a>
+        <?php if (!$restricted && $block->canApply()): ?>
+            <a href="<?= $escaper->escapeUrl($block->actionUrl('automation')) ?>" class="action-default"><?= $escaper->escapeHtml(__('Workflows and Health')) ?></a>
+        <?php endif; ?>
+        <?php if (!$restricted && $block->canFulfill()): ?>
+            <a href="<?= $escaper->escapeUrl($block->getUrl('kkimport/fulfillment/index')) ?>" class="action-default"><?= $escaper->escapeHtml(__('Supplier Fulfillment')) ?></a>
+        <?php endif; ?>
+        <?php if (!$restricted && $block->canAudit()): ?>
+            <a href="<?= $escaper->escapeUrl($block->actionUrl('audit')) ?>" class="action-default"><?= $escaper->escapeHtml(__('Audit Trail')) ?></a>
+        <?php endif; ?>
+        <?php if (!$restricted && $block->canManage()): ?>
+            <a href="<?= $escaper->escapeUrl($block->actionUrl('edit')) ?>" class="action-primary">
+                <?= $escaper->escapeHtml(__('New Profile')) ?>
+            </a>
+        <?php endif; ?>
+    </div>
+
+    <?php if ($latency = $block->getData('latency')): ?>
+        <p class="message <?= $latency['paused'] ? 'message-warning' : 'message-notice' ?>">
+            <?= $escaper->escapeHtml(__('Storefront response time averages %1 ms across %2 samples. The budget is %3 ms.',
+                $latency['average_ms'], $latency['samples'], $latency['budget_ms'])) ?>
+            <?= $latency['paused'] ? $escaper->escapeHtml(__('Imports will pause at the next checkpoint.')) : '' ?>
+        </p>
+    <?php endif; ?>
+    <?php if ($attention = $block->getData('attention')): ?>
+        <section class="kk-import-section">
+            <h2><?= $escaper->escapeHtml(__('Needs Review')) ?></h2>
+            <p><?= $escaper->escapeHtml(__('Latest profile activity among the last 100 runs. Open a report to review changes or resume a paused job.')) ?></p>
+            <ul>
+                <?php foreach ($attention as $run): ?>
+                    <li>
+                        <a href="<?= $escaper->escapeUrl($block->actionUrl('report', ['id' => (int)$run['id']])) ?>">
+                            <?= $escaper->escapeHtml(__('%1 · Run #%2', $run['profile_name'], $run['id'])) ?>
+                        </a>
+                        <?= $escaper->escapeHtml($block->statusLabel($run['status'])) ?>
+                        <?= $escaper->escapeHtml((int)$run['quarantined'] ? __('%1 quarantined rows', $run['quarantined']) : '') ?>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        </section>
+    <?php endif; ?>
+    <?php if (!$profiles): ?>
+        <div class="message message-notice">
+            <?= $escaper->escapeHtml(__('No import profiles are available.')) ?>
+            <?php if (!$restricted && $block->canManage()): ?>
+                <?= $escaper->escapeHtml(__('Create a profile to map a source file and run a preview.')) ?>
+            <?php endif; ?>
+        </div>
+    <?php else: ?>
+        <div class="kk-import-table">
+            <table class="data-grid">
+                <caption><?= $escaper->escapeHtml(__('Import Profiles')) ?></caption>
+                <thead>
+                    <tr>
+                        <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Profile')) ?></th>
+                        <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Mode')) ?></th>
+                        <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Source File')) ?></th>
+                        <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Schedule')) ?></th>
+                        <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Next Run (UTC)')) ?></th>
+                        <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Actions')) ?></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($profiles as $profile): ?>
+                        <?php $id = (int)$profile['id']; ?>
+                        <tr>
+                            <td>
+                                <a href="<?= $escaper->escapeUrl($restricted ? $block->actionUrl('history', ['profile_id' => $id]) : $block->actionUrl('edit', ['id' => $id])) ?>">
+                                    <?= $escaper->escapeHtml($profile['name']) ?>
+                                </a>
+                            </td>
+                            <td><?= $escaper->escapeHtml($modes[$profile['mode']] ?? $profile['mode']) ?></td>
+                            <td><code><?= $escaper->escapeHtml($profile['filename']) ?></code></td>
+                            <td><?= $escaper->escapeHtml($schedules[$profile['schedule']] ?? __('Unknown')) ?></td>
+                            <td><?= $escaper->escapeHtml($profile['next_run'] ?? '—') ?></td>
+                            <td>
+                                <div class="kk-import-row-actions">
+                                    <?php if (!$restricted): ?>
+                                    <a href="<?= $escaper->escapeUrl($block->deskUrl('profiles', ['profile_id' => $id])) ?>"
+                                       aria-label="<?= $escaper->escapeHtmlAttr(__('Revisions for %1', $profile['name'])) ?>">
+                                        <?= $escaper->escapeHtml(__('Revisions')) ?>
+                                    </a>
+                                    <?php endif; ?>
+                                    <?php if (!empty($profile['shadow'])): ?>
+                                        <a href="<?= $escaper->escapeUrl($block->deskUrl('evidence', ['profile_id' => $id])) ?>">
+                                            <?= $escaper->escapeHtml(__('Shadow Comparisons')) ?>
+                                        </a>
+                                    <?php endif; ?>
+                                    <a href="<?= $escaper->escapeUrl($block->actionUrl('history', ['profile_id' => $id])) ?>"
+                                       aria-label="<?= $escaper->escapeHtmlAttr(__('History for %1', $profile['name'])) ?>">
+                                        <?= $escaper->escapeHtml(__('History')) ?>
+                                    </a>
+                                    <?php if ($block->canManage()): ?>
+                                        <?php if ($restricted && !$profile['connection']): ?>
+                                            <form method="post" enctype="multipart/form-data" action="<?= $escaper->escapeUrl($block->actionUrl('upload')) ?>">
+                                                <?= $block->getBlockHtml('formkey') ?>
+                                                <input type="hidden" name="id" value="<?= $id ?>">
+                                                <input type="hidden" name="revision" value="<?= (int)$profile['revision'] ?>">
+                                                <input type="file" name="import_file" required aria-label="<?= $escaper->escapeHtmlAttr(__('Delivery for %1', $profile['name'])) ?>">
+                                                <button type="submit"><?= $escaper->escapeHtml(__('Upload')) ?></button>
+                                            </form>
+                                        <?php endif; ?>
+                                        <form method="post" action="<?= $escaper->escapeUrl($block->actionUrl('preview')) ?>">
+                                            <input type="hidden" name="form_key"
+                                                   value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+                                            <input type="hidden" name="id" value="<?= (int)$id ?>">
+                                            <button type="submit" class="action-default"
+                                                    aria-label="<?= $escaper->escapeHtmlAttr(__('Preview %1', $profile['name'])) ?>">
+                                                <?= $escaper->escapeHtml(__('Run Preview')) ?>
+                                            </button>
+                                        </form>
+                                    <?php endif; ?>
+                                </div>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+</div>

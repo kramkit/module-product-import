@@ -1,0 +1,7 @@
+<!--@subject {{trans "Supplier fulfillment message %reference" reference=$reference}} @-->
+<!--@vars {
+"var reference":"Fulfillment message reference",
+"var message":"Supplier fulfillment message JSON"
+} @-->
+<p>{{trans "Use this reference to identify the fulfillment message."}} <strong>{{var reference|escape}}</strong></p>
+<pre>{{var message|escape}}</pre>

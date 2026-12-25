@@ -1,0 +1,495 @@
+<?php
+/** @var \KramKit\ProductImport\Block\Adminhtml\Desk $block */
+/** @var \Magento\Framework\Escaper $escaper */
+declare(strict_types=1);
+
+$section = $block->getData('section');
+$sections = $block->sections();
+if ($block->getData('restricted')) {
+    $sections = array_intersect_key($sections, ['evidence' => true]);
+}
+$profile = $block->getData('profile') ?? [];
+$profileId = (int)($profile['id'] ?? 0);
+$runId = (int)$block->getData('run_id');
+$formKey = $escaper->escapeHtmlAttr($block->getFormKey());
+$operate = $escaper->escapeUrl($block->actionUrl('operate'));
+$fieldDetails = $block->fieldDetails();
+?>
+<div class="kk-import kk-desk" data-mage-init='{"KramKit_ProductImport/js/desk":{}}'>
+    <header class="kk-desk-header">
+        <div>
+            <h2><?= $escaper->escapeHtml($sections[$section]) ?></h2>
+            <?php $descriptions = [
+                'profiles' => __('Start from a template, move settings between environments, or review saved revisions.'),
+                'evidence' => __('Review the effect of an import before enabling writes. Investigate individual rows and recent activity by SKU.'),
+                'sourcing' => __('Review accepted supplier costs, inspect previous offers, and prepare snapshot corrections.'),
+                'fulfillment' => __('Report on supplier economics and manage the handoff from allocation to stock reconciliation.'),
+            ]; ?>
+            <p><?= $escaper->escapeHtml($descriptions[$section]) ?></p>
+        </div>
+        <a class="action-default" href="<?= $escaper->escapeUrl($block->actionUrl('index')) ?>">
+            <?= $escaper->escapeHtml(__('Import Profiles')) ?>
+        </a>
+    </header>
+    <nav class="kk-desk-nav" aria-label="<?= $escaper->escapeHtmlAttr(__('Import Operations')) ?>">
+        <?php foreach ($sections as $key => $label): ?>
+            <?php $context = $profileId && in_array($key, ['profiles', 'evidence'], true) ? ['profile_id' => $profileId] : []; ?>
+            <a href="<?= $escaper->escapeUrl($block->deskUrl($key, $context)) ?>"
+                <?= $key === $section ? 'aria-current="page"' : '' ?>><?= $escaper->escapeHtml($label) ?></a>
+        <?php endforeach; ?>
+    </nav>
+
+    <?php if ($section === 'profiles' || $section === 'evidence'): ?>
+        <form action="<?= $escaper->escapeUrl($block->deskUrl($section)) ?>" method="get" class="kk-desk-scope">
+            <label class="kk-field">
+                <span><?= $escaper->escapeHtml(__('Import Profile')) ?></span>
+                <select class="admin__control-select" name="profile_id" required>
+                    <option value=""><?= $escaper->escapeHtml(__('Select a Profile')) ?></option>
+                    <?php foreach ($block->getData('profiles') ?? [] as $entry): ?>
+                        <option value="<?= (int)$entry['id'] ?>" <?= (int)$entry['id'] === $profileId ? 'selected' : '' ?>>
+                            <?= $escaper->escapeHtml($entry['name']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <button type="submit" class="action-default"><?= $escaper->escapeHtml(__('Open Profile')) ?></button>
+            <?php if ($profileId): ?>
+                <a href="<?= $escaper->escapeUrl($block->actionUrl('edit', ['id' => $profileId])) ?>">
+                    <?= $escaper->escapeHtml(__('Edit Profile Settings')) ?>
+                </a>
+            <?php endif; ?>
+        </form>
+    <?php endif; ?>
+
+    <?php if ($section === 'profiles'): ?>
+        <div class="kk-desk-grid">
+            <section class="kk-desk-card" aria-labelledby="kk-desk-template">
+                <h3 id="kk-desk-template"><?= $escaper->escapeHtml(__('Starter Templates')) ?></h3>
+                <p><?= $escaper->escapeHtml(__('Review the mappings and download a sample CSV with the source columns for the selected template.')) ?></p>
+                <form data-kk-operation action="<?= $operate ?>" method="post">
+                    <input type="hidden" name="form_key" value="<?= $formKey ?>">
+                    <input type="hidden" name="operation" value="template">
+                    <label class="kk-field" hidden data-kk-template-search>
+                        <span><?= $escaper->escapeHtml(__('Search Starter Templates')) ?></span>
+                        <input type="search" class="admin__control-text" autocomplete="off">
+                        <span class="kk-hint" aria-live="polite"></span>
+                    </label>
+                    <label class="kk-field">
+                        <span><?= $escaper->escapeHtml(__('Template')) ?></span>
+                        <select name="template" class="admin__control-select" required>
+                            <?php foreach ($block->getData('templates') ?? [] as $code => $name): ?>
+                                <option value="<?= $escaper->escapeHtmlAttr($code) ?>"><?= $escaper->escapeHtml(__($name)) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </label>
+                    <button type="submit" class="action-default"><?= $escaper->escapeHtml(__('Open Template')) ?></button>
+                </form>
+                <div class="kk-desk-result" data-kk-result tabindex="-1" aria-live="polite" hidden></div>
+            </section>
+            <section class="kk-desk-card" aria-labelledby="kk-desk-migration">
+                <h3 id="kk-desk-migration"><?= $escaper->escapeHtml(__('Import Profile JSON')) ?></h3>
+                <p><?= $escaper->escapeHtml(__('Paste a portable export or KramKit profile settings. Inspect compatibility and review local scope before creating a shadow profile.')) ?></p>
+                <form data-kk-operation data-kk-migration action="<?= $operate ?>" method="post">
+                    <input type="hidden" name="form_key" value="<?= $formKey ?>">
+                    <input type="hidden" name="operation" value="inspect">
+                    <label class="kk-field">
+                        <span><?= $escaper->escapeHtml(__('Profile JSON')) ?></span>
+                        <textarea class="admin__control-textarea" name="profile_json" rows="8" spellcheck="false"
+                                  maxlength="262144" required></textarea>
+                    </label>
+                    <button type="submit" class="action-default"><?= $escaper->escapeHtml(__('Inspect Compatibility')) ?></button>
+                    <?php if ($block->canOperate()): ?>
+                        <div class="kk-desk-confirm" data-kk-import hidden>
+                            <label class="kk-import-checkbox">
+                                <input type="checkbox" name="confirm" value="1">
+                                <?= $escaper->escapeHtml(__('I reviewed the compatible settings and want to create a shadow profile.')) ?>
+                            </label>
+                            <button type="submit" class="action-primary" data-kk-action="migrate">
+                                <?= $escaper->escapeHtml(__('Create Shadow Profile')) ?>
+                            </button>
+                        </div>
+                    <?php endif; ?>
+                </form>
+                <div class="kk-desk-result" data-kk-result tabindex="-1" aria-live="polite" hidden></div>
+            </section>
+            <?php if ($profileId): ?>
+                <section class="kk-desk-card kk-desk-wide" aria-labelledby="kk-desk-versions">
+                    <h3 id="kk-desk-versions"><?= $escaper->escapeHtml(__('Revisions for %1', $profile['name'])) ?></h3>
+                    <p><?= $escaper->escapeHtml(__('Current revision %1. Portable export and restore disconnect schedules, connections and integrations. Recheck these settings before going live.', $profile['revision'])) ?></p>
+                    <form data-kk-operation action="<?= $operate ?>" method="post" class="kk-desk-form-row">
+                        <input type="hidden" name="form_key" value="<?= $formKey ?>">
+                        <input type="hidden" name="operation" value="export">
+                        <input type="hidden" name="id" value="<?= $profileId ?>">
+                        <label class="kk-field">
+                            <span><?= $escaper->escapeHtml(__('Revision')) ?></span>
+                            <select name="revision" class="admin__control-select">
+                                <option value=""><?= $escaper->escapeHtml(__('Current Revision')) ?></option>
+                                <?php foreach ($block->getData('versions') ?? [] as $version): ?>
+                                    <option value="<?= (int)$version['revision'] ?>"><?= $escaper->escapeHtml(
+                                        __('Revision %1 · %2 UTC', $version['revision'], $version['created_at'])
+                                    ) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </label>
+                        <button type="submit" class="action-default"><?= $escaper->escapeHtml(__('Download Portable Profile')) ?></button>
+                        <button type="submit" class="action-default" data-kk-action="sample-file"><?= $escaper->escapeHtml(__('Generate Example CSV')) ?></button>
+                    </form>
+                    <div class="kk-desk-result" data-kk-result tabindex="-1" aria-live="polite" hidden></div>
+                </section>
+                <?php if ($block->canOperate()): ?>
+                    <section class="kk-desk-card" aria-labelledby="kk-desk-clone">
+                        <h3 id="kk-desk-clone"><?= $escaper->escapeHtml(__('Clone a Profile')) ?></h3>
+                        <p><?= $escaper->escapeHtml(__('Save a copy under a different name and source filename.')) ?></p>
+                        <form data-kk-operation action="<?= $operate ?>" method="post">
+                            <input type="hidden" name="form_key" value="<?= $formKey ?>">
+                            <input type="hidden" name="operation" value="clone">
+                            <input type="hidden" name="id" value="<?= $profileId ?>">
+                            <div class="kk-desk-fields">
+                                <label class="kk-field">
+                                    <span><?= $escaper->escapeHtml(__('New Profile Name')) ?></span>
+                                    <input class="admin__control-text" name="name" maxlength="120" required>
+                                </label>
+                                <label class="kk-field">
+                                    <span><?= $escaper->escapeHtml(__('New Source Filename')) ?></span>
+                                    <input class="admin__control-text" name="filename" maxlength="128" required>
+                                </label>
+                                <label class="kk-field">
+                                    <span><?= $escaper->escapeHtml(__('Source Revision')) ?></span>
+                                    <select name="revision" class="admin__control-select">
+                                        <option value=""><?= $escaper->escapeHtml(__('Current Revision')) ?></option>
+                                        <?php foreach ($block->getData('versions') ?? [] as $version): ?>
+                                            <option value="<?= (int)$version['revision'] ?>"><?= (int)$version['revision'] ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </label>
+                            </div>
+                            <label class="kk-import-checkbox kk-desk-confirm">
+                                <input type="checkbox" name="confirm" value="1" required>
+                                <?= $escaper->escapeHtml(__('Create a new profile from the selected revision.')) ?>
+                            </label>
+                            <button type="submit" class="action-secondary"><?= $escaper->escapeHtml(__('Clone Profile')) ?></button>
+                        </form>
+                        <div class="kk-desk-result" data-kk-result tabindex="-1" aria-live="polite" hidden></div>
+                    </section>
+                    <section class="kk-desk-card" aria-labelledby="kk-desk-restore">
+                        <h3 id="kk-desk-restore"><?= $escaper->escapeHtml(__('Restore a Revision')) ?></h3>
+                        <p><?= $escaper->escapeHtml(__('Save historical settings as a new revision using the current profile filename. Existing catalog changes require a separate rollback.')) ?></p>
+                        <?php $older = array_filter($block->getData('versions') ?? [],
+                            static fn (array $version): bool => (int)$version['revision'] < (int)$profile['revision']); ?>
+                        <?php if ($older): ?>
+                            <form data-kk-operation action="<?= $operate ?>" method="post">
+                                <input type="hidden" name="form_key" value="<?= $formKey ?>">
+                                <input type="hidden" name="operation" value="restore-profile">
+                                <input type="hidden" name="id" value="<?= $profileId ?>">
+                                <input type="hidden" name="current" value="<?= (int)$profile['revision'] ?>">
+                                <label class="kk-field">
+                                    <span><?= $escaper->escapeHtml(__('Revision to Restore')) ?></span>
+                                    <select name="revision" class="admin__control-select" required>
+                                        <option value=""><?= $escaper->escapeHtml(__('Select a Revision')) ?></option>
+                                        <?php foreach ($older as $version): ?>
+                                            <option value="<?= (int)$version['revision'] ?>"><?= $escaper->escapeHtml(
+                                                __('Revision %1 · %2 UTC', $version['revision'], $version['created_at'])
+                                            ) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </label>
+                                <label class="kk-import-checkbox kk-desk-confirm">
+                                    <input type="checkbox" name="confirm" value="1" required>
+                                    <?= $escaper->escapeHtml(__('Replace the saved settings with the selected revision.')) ?>
+                                </label>
+                                <button type="submit" class="action-secondary"><?= $escaper->escapeHtml(__('Restore Revision')) ?></button>
+                            </form>
+                            <div class="kk-desk-result" data-kk-result tabindex="-1" aria-live="polite" hidden></div>
+                        <?php else: ?>
+                            <p class="kk-hint"><?= $escaper->escapeHtml(__('There are no previous revisions.')) ?></p>
+                        <?php endif; ?>
+                    </section>
+                <?php endif; ?>
+            <?php endif; ?>
+        </div>
+    <?php elseif ($section === 'evidence'): ?>
+        <?php $comparison = $block->getData('compare'); ?>
+        <div class="kk-desk-grid">
+            <?php if ($comparison): ?>
+                <section class="kk-desk-card kk-desk-wide" aria-labelledby="kk-desk-compare">
+                    <h3 id="kk-desk-compare"><?= $escaper->escapeHtml(__('Daily Comparisons for %1', $profile['name'])) ?></h3>
+                    <p><?= $escaper->escapeHtml($comparison['shadow']
+                        ? __('Shadow revision %1 requires %2 clean UTC days and a successful comparison in the past 30 minutes.', $comparison['revision'], $comparison['required_days'])
+                        : __('Revision %1 has live writes enabled. The table shows the latest finished run per UTC day.', $comparison['revision'])) ?></p>
+                    <?php if ($comparison['daily']): ?>
+                        <div class="kk-import-table">
+                            <table class="data-grid">
+                                <thead><tr>
+                                    <?php foreach ([__('UTC Day'), __('Run'), __('Status'), __('Creates'), __('Updates'),
+                                        __('Unchanged'), __('Quarantined'), __('Errors')] as $label): ?>
+                                        <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml($label) ?></th>
+                                    <?php endforeach; ?>
+                                </tr></thead>
+                                <tbody>
+                                    <?php foreach ($comparison['daily'] as $day => $entry): ?>
+                                        <tr>
+                                            <th scope="row"><?= $escaper->escapeHtml($day) ?></th>
+                                            <td><a href="<?= $escaper->escapeUrl($block->actionUrl('report', ['id' => (int)$entry['id']])) ?>">
+                                                #<?= (int)$entry['id'] ?></a></td>
+                                            <td><span class="<?= $escaper->escapeHtmlAttr($block->statusClass($entry['status'])) ?>">
+                                                <?= $escaper->escapeHtml($block->statusLabel($entry['status'])) ?></span></td>
+                                            <?php foreach (['created', 'updated', 'unchanged', 'quarantined', 'errors'] as $field): ?>
+                                                <td><?= (int)$entry[$field] ?></td>
+                                            <?php endforeach; ?>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    <?php else: ?>
+                        <p class="kk-hint"><?= $escaper->escapeHtml(__('No finished runs in the comparison window for this revision.')) ?></p>
+                    <?php endif; ?>
+                    <?php if ($block->canOperate() && ($candidate = $block->cutoverCandidate($comparison))): ?>
+                        <form data-kk-operation action="<?= $operate ?>" method="post" class="kk-desk-confirm">
+                            <input type="hidden" name="form_key" value="<?= $formKey ?>">
+                            <input type="hidden" name="operation" value="cutover">
+                            <input type="hidden" name="id" value="<?= $profileId ?>">
+                            <input type="hidden" name="reviewed" value="<?= (int)$candidate['id'] ?>">
+                            <label class="kk-import-checkbox">
+                                <input type="checkbox" name="confirm" value="1" required>
+                                <?= $escaper->escapeHtml(__('I reviewed comparison #%1 and want to enable live writes for this profile.', $candidate['id'])) ?>
+                            </label>
+                            <button type="submit" class="action-primary"><?= $escaper->escapeHtml(__('Enable Live Imports')) ?></button>
+                        </form>
+                        <div class="kk-desk-result" data-kk-result tabindex="-1" aria-live="polite" hidden></div>
+                    <?php endif; ?>
+                </section>
+            <?php endif; ?>
+            <section class="kk-desk-card" aria-labelledby="kk-desk-trace">
+                <h3 id="kk-desk-trace"><?= $escaper->escapeHtml(__('Trace a SKU')) ?></h3>
+                <p><?= $escaper->escapeHtml(__('Find recent run records for the exact Magento SKU, including its source, actions and outcomes.')) ?></p>
+                <form data-kk-operation action="<?= $operate ?>" method="post">
+                    <input type="hidden" name="form_key" value="<?= $formKey ?>">
+                    <input type="hidden" name="operation" value="trace">
+                    <div class="kk-desk-fields">
+                        <label class="kk-field">
+                            <span><?= $escaper->escapeHtml(__('Magento SKU')) ?></span>
+                            <input class="admin__control-text" name="sku" maxlength="64" required>
+                        </label>
+                        <label class="kk-field">
+                            <span><?= $escaper->escapeHtml(__('Before Run ID (Optional)')) ?></span>
+                            <input class="admin__control-text" type="number" name="before" min="1">
+                        </label>
+                    </div>
+                    <button type="submit" class="action-default"><?= $escaper->escapeHtml(__('Find SKU History')) ?></button>
+                </form>
+                <div class="kk-desk-result" data-kk-result tabindex="-1" aria-live="polite" hidden></div>
+            </section>
+            <section class="kk-desk-card" aria-labelledby="kk-desk-row">
+                <h3 id="kk-desk-row"><?= $escaper->escapeHtml(__('Investigate a Run')) ?></h3>
+                <p><?= $escaper->escapeHtml(__('Open a particular report row or leave Row Number blank to review the run’s quarantine.')) ?></p>
+                <form method="get" action="<?= $escaper->escapeUrl($block->deskUrl('evidence')) ?>">
+                    <div class="kk-desk-fields">
+                        <label class="kk-field">
+                            <span><?= $escaper->escapeHtml(__('Run ID')) ?></span>
+                            <input class="admin__control-text" type="number" name="run_id" min="1" required value="<?= $runId ?: '' ?>">
+                        </label>
+                        <label class="kk-field">
+                            <span><?= $escaper->escapeHtml(__('Row Number')) ?></span>
+                            <input class="admin__control-text" type="number" name="position" min="1"
+                                   value="<?= (int)$block->getData('position') ?: '' ?>">
+                        </label>
+                    </div>
+                    <button type="submit" class="action-default"><?= $escaper->escapeHtml(__('Open Run Evidence')) ?></button>
+                </form>
+            </section>
+            <?php if ($evidence = $block->getData('explain')): ?>
+                <section class="kk-desk-card kk-desk-wide" aria-labelledby="kk-desk-explanation">
+                    <h3 id="kk-desk-explanation"><?= $escaper->escapeHtml(__('Run #%1 · Row %2', $runId, $block->getData('position'))) ?></h3>
+                    <p><?= $escaper->escapeHtml(__('Profile #%1 · Revision %2', $evidence['profile_id'], $evidence['revision'])) ?></p>
+                    <a href="<?= $escaper->escapeUrl($block->actionUrl('report', ['id' => $runId])) ?>">
+                        <?= $escaper->escapeHtml(__('Open Import Report')) ?>
+                    </a>
+                    <?php foreach (['report' => __('Row Outcome'), 'trace' => __('Transformation Trace'),
+                        'mapping' => __('Source Mapping'), 'rules' => __('Transformation Rules')] as $key => $label): ?>
+                        <?php if (isset($evidence[$key])): ?>
+                            <details <?= $key === 'report' || $key === 'trace' ? 'open' : '' ?>>
+                                <summary><?= $escaper->escapeHtml($label) ?></summary>
+                                <pre><?= $escaper->escapeHtml($block->json($evidence[$key])) ?></pre>
+                            </details>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+                    <?php if (!empty($evidence['digest'])): ?>
+                        <p class="kk-hint"><?= $escaper->escapeHtml(__('Input Digest %1', $evidence['digest'])) ?></p>
+                    <?php endif; ?>
+                </section>
+            <?php elseif ($rejected = $block->getData('rejected')): ?>
+                <section class="kk-desk-card kk-desk-wide" aria-labelledby="kk-desk-quarantine">
+                    <h3 id="kk-desk-quarantine"><?= $escaper->escapeHtml(__('Quarantined Rows for Run #%1', $runId)) ?></h3>
+                    <p><?= $escaper->escapeHtml(__('%1 quarantined rows. Correct the source records and run a new preview.', $rejected['total'])) ?></p>
+                    <a href="<?= $escaper->escapeUrl($block->actionUrl('report', ['id' => $runId])) ?>">
+                        <?= $escaper->escapeHtml(__('Open Import Report')) ?>
+                    </a>
+                    <?php if (
+                        $block->canOperate() && (int)$rejected['total'] > 0
+                        && ($block->getData('run')['status'] ?? '') === 'completed'
+                    ): ?>
+                        <form data-kk-operation action="<?= $operate ?>" method="post" class="kk-desk-confirm">
+                            <input type="hidden" name="form_key" value="<?= $formKey ?>">
+                            <input type="hidden" name="operation" value="repair">
+                            <input type="hidden" name="id" value="<?= $runId ?>">
+                            <p><?= $escaper->escapeHtml(__('Upload the corrected file through Profile Settings first. Preserve the original row count, order and SKUs, and edit only the quarantined rows.')) ?></p>
+                            <label class="kk-import-checkbox">
+                                <input type="checkbox" name="confirm" value="1" required>
+                                <?= $escaper->escapeHtml(__('I replaced the inbox file with the corrected version and want to preview it.')) ?>
+                            </label>
+                            <button type="submit" class="action-secondary">
+                                <?= $escaper->escapeHtml(__('Preview Corrected File')) ?>
+                            </button>
+                        </form>
+                        <form data-kk-operation action="<?= $operate ?>" method="post" enctype="multipart/form-data">
+                            <input type="hidden" name="form_key" value="<?= $formKey ?>">
+                            <input type="hidden" name="operation" value="repair">
+                            <input type="hidden" name="subset" value="1">
+                            <input type="hidden" name="id" value="<?= $runId ?>">
+                            <p><?= $escaper->escapeHtml(__('Or keep the inbox unchanged and upload a UTF-8 CSV with _row and the source columns to correct. Use up to 1,000 rejected rows from a single file without a join.')) ?></p>
+                            <input type="file" name="rejections" accept=".csv" required>
+                            <label><input type="checkbox" name="confirm" value="1" required>
+                                <?= $escaper->escapeHtml(__('I reviewed the corrected rows.')) ?></label>
+                            <button type="submit" class="action-secondary"><?= $escaper->escapeHtml(__('Preview Corrected Rows')) ?></button>
+                        </form>
+                        <div class="kk-desk-result" data-kk-result tabindex="-1" aria-live="polite" hidden></div>
+                    <?php endif; ?>
+                    <?php if ($rejected['records']): ?>
+                        <div class="kk-import-table">
+                            <table class="data-grid">
+                                <thead><tr>
+                                    <?php foreach ([__('Row'), __('SKU'), __('Issue')] as $label): ?>
+                                        <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml($label) ?></th>
+                                    <?php endforeach; ?>
+                                </tr></thead>
+                                <tbody>
+                                    <?php foreach ($rejected['records'] as $row): ?>
+                                        <tr>
+                                            <th scope="row"><a href="<?= $escaper->escapeUrl($block->deskUrl('evidence',
+                                                ['run_id' => $runId, 'position' => (int)$row['row']])) ?>#kk-desk-explanation">
+                                                <?= (int)$row['row'] ?></a></th>
+                                            <td><?= $escaper->escapeHtml($row['sku'] ?? '—') ?></td>
+                                            <td><?= $escaper->escapeHtml(__($row['error'] ?? '')) ?>
+                                                <?php if ($block->canOperate() && ($block->getData('run')['status'] ?? '') === 'completed'): ?>
+                                                    <details>
+                                                        <summary><?= $escaper->escapeHtml(__('Edit Rejected Row')) ?></summary>
+                                                        <form data-kk-operation data-kk-correction="<?= (int)$row['row'] ?>" action="<?= $operate ?>" method="post">
+                                                            <input type="hidden" name="form_key" value="<?= $formKey ?>">
+                                                            <input type="hidden" name="operation" value="repair">
+                                                            <input type="hidden" name="subset" value="1">
+                                                            <input type="hidden" name="id" value="<?= $runId ?>">
+                                                            <?php foreach ($row['rejected'] as $column => $value): ?>
+                                                                <label class="kk-field"><span><?= $escaper->escapeHtml($column) ?></span>
+                                                                    <textarea class="admin__control-textarea" rows="2"
+                                                                        data-kk-column="<?= $escaper->escapeHtmlAttr($column) ?>"><?= $escaper->escapeHtml($value) ?></textarea>
+                                                                </label>
+                                                                <?php if (isset($row['suggestions'][$column])): ?>
+                                                                    <button type="button" data-kk-suggestion="<?= $escaper->escapeHtmlAttr($row['suggestions'][$column]) ?>">
+                                                                        <?= $escaper->escapeHtml(__('Try %1', $row['suggestions'][$column])) ?>
+                                                                    </button>
+                                                                <?php endif; ?>
+                                                            <?php endforeach; ?>
+                                                            <label><input type="checkbox" name="confirm" value="1" required>
+                                                                <?= $escaper->escapeHtml(__('I reviewed this correction.')) ?></label>
+                                                            <button type="submit" class="action-secondary"><?= $escaper->escapeHtml(__('Preview Correction')) ?></button>
+                                                        </form>
+                                                    </details>
+                                                <?php endif; ?>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    <?php endif; ?>
+                    <?php $rejectedPage = (int)$rejected['page']; ?>
+                    <nav class="kk-import-pagination" aria-label="<?= $escaper->escapeHtmlAttr(__('Quarantine Pages')) ?>">
+                        <?php if ($rejectedPage > 1): ?>
+                            <a href="<?= $escaper->escapeUrl($block->deskUrl('evidence',
+                                ['run_id' => $runId, 'row_page' => $rejectedPage - 1])) ?>#kk-desk-quarantine">
+                                <?= $escaper->escapeHtml(__('Previous Page')) ?></a>
+                        <?php endif; ?>
+                        <?php if ($rejectedPage * 100 < (int)$rejected['total']): ?>
+                            <a href="<?= $escaper->escapeUrl($block->deskUrl('evidence',
+                                ['run_id' => $runId, 'row_page' => $rejectedPage + 1])) ?>#kk-desk-quarantine">
+                                <?= $escaper->escapeHtml(__('Next Page')) ?></a>
+                        <?php endif; ?>
+                    </nav>
+                </section>
+            <?php endif; ?>
+        </div>
+    <?php else: ?>
+        <?php
+        $sourcing = $section === 'sourcing';
+        $tools = $sourcing ? $block->sourcingTools() : $block->fulfillmentTools();
+        $policyId = (int)$block->getData('policy_id');
+        $policies = $block->getData('policies') ?? [];
+        ?>
+        <?php if ($sourcing && !$policies): ?>
+            <div class="message message-notice">
+                <?= $escaper->escapeHtml(__('Save a sourcing policy before reviewing supplier snapshots.')) ?>
+                <a href="<?= $escaper->escapeUrl($block->actionUrl('policies')) ?>"><?= $escaper->escapeHtml(__('Open Sourcing Policies')) ?></a>
+            </div>
+        <?php else: ?>
+            <div class="kk-desk-grid">
+                <?php foreach ($tools as $action => $tool): ?>
+                    <?php [$title, $description, $fields] = $tool; ?>
+                    <section class="kk-desk-card" aria-labelledby="kk-desk-tool-<?= $escaper->escapeHtmlAttr($action) ?>">
+                        <h3 id="kk-desk-tool-<?= $escaper->escapeHtmlAttr($action) ?>"><?= $escaper->escapeHtml($title) ?></h3>
+                        <p><?= $escaper->escapeHtml($description) ?></p>
+                        <form data-kk-operation action="<?= $operate ?>" method="post">
+                            <input type="hidden" name="form_key" value="<?= $formKey ?>">
+                            <input type="hidden" name="operation" value="<?= $escaper->escapeHtmlAttr($action) ?>">
+                            <div class="kk-desk-fields">
+                                <?php if ($sourcing): ?>
+                                    <label class="kk-field">
+                                        <span><?= $escaper->escapeHtml(__('Sourcing Policy')) ?></span>
+                                        <select name="id" class="admin__control-select" required>
+                                            <option value=""><?= $escaper->escapeHtml(__('Select a Policy')) ?></option>
+                                            <?php foreach ($policies as $entry): ?>
+                                                <option value="<?= (int)$entry['id'] ?>" <?= (int)$entry['id'] === $policyId ? 'selected' : '' ?>>
+                                                    <?= $escaper->escapeHtml($entry['name']) ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </label>
+                                <?php endif; ?>
+                                <?php foreach ($fields as $field): ?>
+                                    <?php [$name, $label, $type, $value, $limit] = $fieldDetails[$field]; ?>
+                                    <label class="kk-field">
+                                        <span><?= $escaper->escapeHtml($label) ?></span>
+                                        <input class="admin__control-text" name="<?= $escaper->escapeHtmlAttr($name) ?>"
+                                               type="<?= $escaper->escapeHtmlAttr($type) ?>" value="<?= $escaper->escapeHtmlAttr($value) ?>"
+                                            <?= $type === 'number' ? 'min="1" max="' . (int)$limit . '"' : 'maxlength="' . (int)$limit . '"' ?>
+                                            <?= in_array($field, ['before', 'country'], true) ? '' : 'required' ?>>
+                                    </label>
+                                <?php endforeach; ?>
+                            </div>
+                            <?php if (isset($tool[3])): ?>
+                                <label class="kk-import-checkbox kk-desk-confirm">
+                                    <input type="checkbox" name="confirm" value="1" required>
+                                    <?= $escaper->escapeHtml($tool[3]) ?>
+                                </label>
+                            <?php endif; ?>
+                            <button type="submit" class="<?= isset($tool[3]) ? 'action-secondary' : 'action-default' ?>">
+                                <?= $escaper->escapeHtml(match ($action) {
+                                    'profit' => __('Run Profitability Report'),
+                                    'cost-history' => __('Show Cost History'),
+                                    'offers' => __('Show Offers'),
+                                    'correction' => __('Download Correction JSON'),
+                                    'reevaluate' => __('Reevaluate Policy'),
+                                    'allocate' => __('Allocate Order'),
+                                    'dispatch' => __('Dispatch Queued Messages'),
+                                    'responses' => __('Import Response'),
+                                    'reconcile' => __('Reconcile Quantity'),
+                                }) ?>
+                            </button>
+                        </form>
+                        <div class="kk-desk-result" data-kk-result tabindex="-1" aria-live="polite" hidden></div>
+                    </section>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+    <?php endif; ?>
+</div>

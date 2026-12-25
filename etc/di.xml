@@ -1,0 +1,93 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <preference for="KramKit\ProductImport\Api\ExchangeInterface" type="KramKit\ProductImport\Model\Exchange\Service"/>
+    <type name="KramKit\ProductImport\Model\Workflow\Snapshots">
+        <arguments>
+            <argument name="automationFiles" xsi:type="object">KramKit\ProductImport\Model\Automation\Files</argument>
+        </arguments>
+    </type>
+    <type name="KramKit\ProductImport\Model\Governance\Access">
+        <arguments>
+            <argument name="session" xsi:type="object">Magento\Backend\Model\Auth\Session\Proxy</argument>
+            <argument name="user" xsi:type="object">Magento\Authorization\Model\UserContextInterface\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Magento\Catalog\Model\ResourceModel\Product\Price\BasePrice">
+        <plugin name="kramkit_import_locked_updates" type="KramKit\ProductImport\Model\Batch\LockedUpdates" sortOrder="100000"/>
+    </type>
+    <type name="Magento\Inventory\Model\ResourceModel\SourceItem\SaveMultiple">
+        <plugin name="kramkit_import_locked_updates" type="KramKit\ProductImport\Model\Batch\LockedUpdates" sortOrder="100000"/>
+    </type>
+    <type name="Magento\InventoryBundleProduct\Model\GetBundleProductIdsByChildSku">
+        <plugin name="kramkit_import_locked_updates" type="KramKit\ProductImport\Model\Batch\BundleLookup" sortOrder="100000"/>
+    </type>
+    <preference for="KramKit\ProductImport\Api\TriggerInterface" type="KramKit\ProductImport\Model\Runner"/>
+    <type name="KramKit\ProductImport\Model\Transport\RemoteFeed">
+        <arguments>
+            <argument name="refresh" xsi:type="object">KramKit\ProductImport\Model\Transport\Refresh</argument>
+        </arguments>
+    </type>
+    <type name="KramKit\ProductImport\Model\Advanced\Gallery">
+        <arguments>
+            <argument name="remoteImages" xsi:type="object">KramKit\ProductImport\Model\Advanced\RemoteImage</argument>
+        </arguments>
+    </type>
+    <type name="KramKit\ProductImport\Model\Transport\ConnectionConfig">
+        <arguments>
+            <argument name="managed" xsi:type="object">KramKit\ProductImport\Model\Transport\ManagedConnections</argument>
+        </arguments>
+    </type>
+    <type name="Magento\Framework\Console\CommandList">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="kramkit_product_import" xsi:type="object">KramKit\ProductImport\Console\ImportCommand</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="KramKit\ProductImport\Console\ImportCommand">
+        <arguments>
+            <argument name="delivery" xsi:type="object">KramKit\ProductImport\Model\Exchange\Delivery\Proxy</argument>
+            <argument name="operations" xsi:type="object">KramKit\ProductImport\Model\Studio\Operations\Proxy</argument>
+            <argument name="hub" xsi:type="object">KramKit\ProductImport\Model\Supplier\Hub\Proxy</argument>
+            <argument name="mutex" xsi:type="object">KramKit\ProductImport\Model\Mutex\Proxy</argument>
+            <argument name="profiles" xsi:type="object">KramKit\ProductImport\Model\Profiles\Proxy</argument>
+            <argument name="runner" xsi:type="object">KramKit\ProductImport\Model\Runner\Proxy</argument>
+            <argument name="history" xsi:type="object">KramKit\ProductImport\Model\History\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="KramKit\ProductImport\Model\Profiles">
+        <plugin name="kramkit_product_import_binding_access" type="KramKit\ProductImport\Model\Integration\BindingAccess"/>
+    </type>
+    <type name="KramKit\ProductImport\Model\Supplier\Hub">
+        <plugin name="kramkit_product_import_order_route_capture" type="KramKit\ProductImport\Model\Integration\RouteLedger"/>
+    </type>
+    <type name="KramKit\StoreHealth\Model\Collector">
+        <arguments>
+            <argument name="probes" xsi:type="array">
+                <item name="product_import" xsi:type="object">KramKit\ProductImport\Model\Integration\HealthProbe</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="KramKit\AiAssistant\Model\Knowledge">
+        <plugin name="kramkit_product_import_guidance" type="KramKit\ProductImport\Model\Integration\ImportGuidance"/>
+    </type>
+    <type name="KramKit\Webhooks\Model\Event\Catalog">
+        <arguments>
+            <argument name="customTopics" xsi:type="array">
+                <item name="product_import.completed" xsi:type="array">
+                    <item name="label" xsi:type="string">Product Import run result</item>
+                    <item name="sample" xsi:type="array">
+                        <item name="entity_id" xsi:type="string">42</item>
+                        <item name="profile_id" xsi:type="string">5</item>
+                        <item name="website_id" xsi:type="string">1</item>
+                        <item name="kind" xsi:type="string">cron</item>
+                        <item name="status" xsi:type="string">completed</item>
+                        <item name="total" xsi:type="string">12</item>
+                        <item name="applied" xsi:type="string">10</item>
+                        <item name="errors" xsi:type="string">0</item>
+                    </item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+</config>

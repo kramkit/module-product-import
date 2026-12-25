@@ -1,0 +1,92 @@
+<?php
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$details = $block->getData('details');
+$notice = $block->getData('notice');
+$action = $escaper->escapeUrl($block->getUrl('kksupplier/portal/update', ['_secure' => true]));
+$formKey = $block->getBlockHtml('formkey');
+?>
+<?php if ($notice): ?>
+    <p role="status"><?= $escaper->escapeHtml($notice) ?></p>
+<?php endif; ?>
+<?php if (!$details): ?>
+    <form method="post" action="<?= $action ?>">
+        <?= /* @noEscape */ $formKey ?>
+        <p><label><?= $escaper->escapeHtml(__('Purchase reference')) ?>
+            <input name="reference" type="text" maxlength="35" autocomplete="username" required></label></p>
+        <p><label><?= $escaper->escapeHtml(__('Access code')) ?>
+            <input name="access_code" type="password" maxlength="64" autocomplete="current-password" required></label></p>
+        <button class="action primary" name="operation" value="login"><?= $escaper->escapeHtml(__('Open purchase order')) ?></button>
+    </form>
+<?php else: ?>
+    <?php $purchase = $details['purchase']; ?>
+    <h2><?= $escaper->escapeHtml(__('Purchase %1', $purchase['purchase_ref'])) ?></h2>
+    <p><?= $escaper->escapeHtml(__('Supplier %1 · Currency %2 · Destination %3',
+        $purchase['supplier_code'], $purchase['currency'], $purchase['destination_country'] ?: '—')) ?></p>
+    <p><a href="<?= $escaper->escapeUrl($block->getUrl('kksupplier/portal/document', ['_secure' => true])) ?>">
+        <?= $escaper->escapeHtml(__('Download purchase PDF')) ?></a></p>
+    <table class="data table">
+        <thead><tr>
+            <th scope="col"><?= $escaper->escapeHtml(__('Supplier SKU')) ?></th>
+            <th scope="col"><?= $escaper->escapeHtml(__('Open quantity')) ?></th>
+            <th scope="col"><?= $escaper->escapeHtml(__('Ship by (UTC)')) ?></th>
+            <th scope="col"><?= $escaper->escapeHtml(__('Actions')) ?></th>
+        </tr></thead>
+        <tbody>
+        <?php foreach ($details['lines'] as $line): ?>
+            <tr>
+                <td><?= $escaper->escapeHtml($line['supplier_sku']) ?></td>
+                <td><?= $escaper->escapeHtml((string)$line['open']) ?></td>
+                <td><?= $escaper->escapeHtml($line['ship_by'] ?? '—') ?></td>
+                <td>
+                    <?php if ($line['open'] > 0 && $line['status'] !== 'rejected'): ?>
+                        <?php if ($line['cancellation_pending'] <= 0): ?>
+                            <form method="post" action="<?= $action ?>">
+                                <?= /* @noEscape */ $formKey ?>
+                                <input type="hidden" name="event_id" value="<?= $escaper->escapeHtmlAttr(bin2hex(random_bytes(16))) ?>">
+                                <input type="hidden" name="line_id" value="<?= (int)$line['line_id'] ?>">
+                                <?php if ($line['status'] !== 'accepted'): ?>
+                                    <button name="operation" value="ack"><?= $escaper->escapeHtml(__('Accept line')) ?></button>
+                                <?php endif; ?>
+                                <button name="operation" value="reject"><?= $escaper->escapeHtml(__('Reject remaining quantity')) ?></button>
+                            </form>
+                        <?php endif; ?>
+                        <?php if ($line['status'] === 'accepted'): ?>
+                            <form method="post" action="<?= $action ?>">
+                                <?= /* @noEscape */ $formKey ?>
+                                <input type="hidden" name="event_id" value="<?= $escaper->escapeHtmlAttr(bin2hex(random_bytes(16))) ?>">
+                                <input type="hidden" name="line_id" value="<?= (int)$line['line_id'] ?>">
+                                <label><?= $escaper->escapeHtml(__('Shipment quantity')) ?>
+                                    <input name="quantity" type="text" maxlength="17" inputmode="decimal" required></label>
+                                <label><?= $escaper->escapeHtml(__('Carrier')) ?>
+                                    <input name="carrier" type="text" maxlength="60"></label>
+                                <label><?= $escaper->escapeHtml(__('Tracking number')) ?>
+                                    <input name="tracking" type="text" maxlength="80"></label>
+                                <button name="operation" value="shipment"><?= $escaper->escapeHtml(__('Record shipment')) ?></button>
+                            </form>
+                        <?php endif; ?>
+                    <?php else: ?><span><?= $escaper->escapeHtml(__('Closed')) ?></span><?php endif; ?>
+                </td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+    <?php foreach ($details['cancellations'] as $cancellation): ?>
+        <form method="post" action="<?= $action ?>">
+            <?= /* @noEscape */ $formKey ?>
+            <p><?= $escaper->escapeHtml(__('Cancellation request %1', $cancellation['message_ref'])) ?></p>
+            <ul>
+                <?php foreach ($cancellation['lines'] as $line): ?>
+                    <li><?= $escaper->escapeHtml(__('Line %1 · Quantity %2', $line['line_id'], $line['quantity'])) ?></li>
+                <?php endforeach; ?>
+            </ul>
+            <input type="hidden" name="event_id" value="<?= $escaper->escapeHtmlAttr(bin2hex(random_bytes(16))) ?>">
+            <input type="hidden" name="message_ref" value="<?= $escaper->escapeHtmlAttr($cancellation['message_ref']) ?>">
+            <button name="operation" value="cancel"><?= $escaper->escapeHtml(__('Confirm cancellation')) ?></button>
+        </form>
+    <?php endforeach; ?>
+    <form method="post" action="<?= $action ?>">
+        <?= /* @noEscape */ $formKey ?>
+        <button name="operation" value="logout"><?= $escaper->escapeHtml(__('Close supplier session')) ?></button>
+    </form>
+<?php endif; ?>

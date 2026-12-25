@@ -1,0 +1,204 @@
+<?php
+/** @var \KramKit\ProductImport\Block\Adminhtml\Suppliers $block */
+/** @var \Magento\Framework\Escaper $escaper */
+declare(strict_types=1);
+
+$policy = $block->getData('policy');
+$policies = $block->getData('policies');
+$overview = $block->getData('overview');
+$forecast = $block->getData('forecast');
+$id = $policy['id'] ?? 0;
+$forecastInput = $block->getData('forecast_input') + [
+    'sku' => '', 'source' => $policy['source_code'] ?? 'default',
+    'website' => $policy['website_id'] ?? '', 'quantity' => '', 'availability' => 'auto',
+];
+?>
+<div class="kk-import">
+    <div class="kk-import-toolbar">
+        <a href="<?= $escaper->escapeUrl($block->deskUrl('sourcing', $id ? ['policy_id' => (int)$id] : [])) ?>"
+           class="action-default"><?= $escaper->escapeHtml(__('Supplier Snapshots')) ?></a>
+        <?php if ($block->canFulfill()): ?>
+            <a href="<?= $escaper->escapeUrl($block->deskUrl('fulfillment')) ?>"
+               class="action-default"><?= $escaper->escapeHtml(__('Supplier Fulfillment')) ?></a>
+        <?php endif; ?>
+        <a href="<?= $escaper->escapeUrl($block->actionUrl('index')) ?>" class="action-default"><?= $escaper->escapeHtml(__('Back to Profiles')) ?></a>
+        <a href="#kk-forecast" class="action-default"><?= $escaper->escapeHtml(__('Stock Forecast')) ?></a>
+        <?php if ($block->canApply()): ?>
+            <a href="<?= $escaper->escapeUrl($block->actionUrl('policies')) ?>#kk-policy"
+               class="action-primary"><?= $escaper->escapeHtml(__('New Sourcing Policy')) ?></a>
+        <?php endif; ?>
+    </div>
+
+    <section class="kk-import-section" aria-labelledby="kk-policy-list">
+        <h2 id="kk-policy-list"><?= $escaper->escapeHtml(__('Sourcing Policies')) ?></h2>
+        <?php if (!$policies): ?>
+            <p><?= $escaper->escapeHtml(__('No sourcing policies have been saved.')) ?></p>
+        <?php else: ?>
+            <div class="kk-import-table">
+                <table class="data-grid">
+                    <thead><tr>
+                        <?php foreach ([__('ID'), __('Policy'), __('Website ID'), __('Inventory Source'), __('Revision'), __('Suppliers')] as $label): ?>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml($label) ?></th>
+                        <?php endforeach; ?>
+                    </tr></thead>
+                    <tbody>
+                        <?php foreach ($policies as $entry): ?>
+                            <tr>
+                                <td><?= (int)$entry['id'] ?></td>
+                                <td>
+                                    <a href="<?= $escaper->escapeUrl($block->actionUrl('policies', ['id' => (int)$entry['id']])) ?>#kk-policy">
+                                        <?= $escaper->escapeHtml($entry['name']) ?>
+                                    </a>
+                                </td>
+                                <td><?= (int)$entry['website_id'] ?></td>
+                                <td><code><?= $escaper->escapeHtml($entry['source_code']) ?></code></td>
+                                <td><?= (int)$entry['revision'] ?></td>
+                                <td><?= count($entry['suppliers']) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    </section>
+
+    <section class="kk-import-section" aria-labelledby="kk-supplier-health">
+        <h2 id="kk-supplier-health"><?= $escaper->escapeHtml(__('Supplier Health')) ?></h2>
+        <p><?= $escaper->escapeHtml(__('Monitor the latest accepted snapshots, aging limits, and outages. Refresh the page to update snapshot ages.')) ?></p>
+        <?php if (!$overview): ?>
+            <p><?= $escaper->escapeHtml(__('Suppliers appear here after a policy is saved.')) ?></p>
+        <?php else: ?>
+            <div class="kk-import-table">
+                <table class="data-grid">
+                    <thead><tr>
+                        <?php foreach ([__('Supplier and Policy'), __('Physical Pool'), __('Status'), __('Age / Limit (Minutes)'),
+                            __('Latest Version'), __('Accepted (UTC)'), __('Outage Ends (UTC)'), __('Offers'), __('Crosswalk Entries')] as $label): ?>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml($label) ?></th>
+                        <?php endforeach; ?>
+                    </tr></thead>
+                    <tbody>
+                        <?php foreach ($overview as $row): ?>
+                            <tr>
+                                <td>
+                                    <strong><?= $escaper->escapeHtml($row['supplier']) ?></strong><br>
+                                    <a href="<?= $escaper->escapeUrl($block->actionUrl('policies', ['id' => (int)$row['policy_id']])) ?>#kk-policy">
+                                        <?= $escaper->escapeHtml($row['policy_name']) ?>
+                                    </a>
+                                </td>
+                                <td>
+                                    <?= $escaper->escapeHtml($row['pool']) ?><br>
+                                    <span class="kk-hint"><?= $escaper->escapeHtml(__('Priority %1, buffer %2', $row['priority'], $row['buffer'])) ?></span>
+                                </td>
+                                <td>
+                                    <span class="<?= $escaper->escapeHtmlAttr($block->statusClass($row['status'])) ?>">
+                                        <?= $escaper->escapeHtml($block->statusLabel($row['status'])) ?>
+                                    </span>
+                                </td>
+                                <td><?= $escaper->escapeHtml(__('%1 / %2', $row['age_minutes'] ?? '—', $row['max_age_minutes'])) ?></td>
+                                <td><?= $escaper->escapeHtml($row['last_version'] ?? '—') ?></td>
+                                <td><?= $escaper->escapeHtml($row['last_received_at'] ?? '—') ?></td>
+                                <td><?= $escaper->escapeHtml($row['outage_until'] ?? '—') ?></td>
+                                <td><?= (int)$row['offer_count'] ?></td>
+                                <td><?= (int)$row['crosswalk_count'] ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    </section>
+
+    <?php if ($id || $block->canApply()): ?>
+        <section class="kk-import-section" id="kk-policy" aria-labelledby="kk-policy-title">
+            <h2 id="kk-policy-title"><?= $escaper->escapeHtml($id ? __('Policy #%1 · %2', $id, $policy['name']) : __('New Sourcing Policy')) ?></h2>
+            <p id="kk-policy-note"><?= $escaper->escapeHtml(__('Choose the website and default inventory source. Add optional source routes for specific SKUs and define each supplier’s delivery and sourcing rules.')) ?></p>
+            <?php if ($block->getData('draft')): ?>
+                <p class="kk-hint"><?= $escaper->escapeHtml(__('Your submitted policy is available below. Reopen the policy from the list for its current saved revision.')) ?></p>
+            <?php endif; ?>
+            <form action="<?= $escaper->escapeUrl($block->actionUrl('policySave')) ?>" method="post" class="kk-policy-editor"
+                  data-mage-init='{"KramKit_ProductImport/js/policy-editor":{}}'>
+                <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+                <input type="hidden" name="id" value="<?= (int)$id ?>">
+                <input type="hidden" name="revision" value="<?= (int)$block->revision() ?>">
+                <div class="kk-import-inline" data-kk-editor-mode hidden>
+                    <button type="button" class="action-default" data-kk-editor-toggle aria-controls="kk-policy-visual kk-policy-advanced">
+                        <?= $escaper->escapeHtml(__('Show Policy JSON')) ?>
+                    </button>
+                    <span class="kk-hint" role="status" data-kk-editor-status></span>
+                </div>
+                <div id="kk-policy-visual" data-kk-policy-visual hidden></div>
+                <div id="kk-policy-advanced" data-kk-policy-advanced>
+                    <label class="kk-field" for="kk-policy-json">
+                        <span><?= $escaper->escapeHtml(__('Policy JSON')) ?></span>
+                        <textarea class="admin__control-textarea" id="kk-policy-json" name="policy" rows="20" spellcheck="false"
+                                  aria-describedby="kk-policy-note" <?= $block->canApply() ? 'required' : 'readonly' ?>><?= $escaper->escapeHtml($block->definition()) ?></textarea>
+                    </label>
+                </div>
+                <?php if ($block->canApply()): ?>
+                    <button type="submit" class="action-primary"><?= $escaper->escapeHtml(__('Save Sourcing Policy')) ?></button>
+                <?php endif; ?>
+            </form>
+        </section>
+    <?php endif; ?>
+
+    <section class="kk-import-section" id="kk-forecast" aria-labelledby="kk-forecast-title">
+        <h2 id="kk-forecast-title"><?= $escaper->escapeHtml(__('Estimate Salable Quantity')) ?></h2>
+        <p><?= $escaper->escapeHtml(__('Test a proposed source quantity against the selected website’s stock, other sources, reservations and out-of-stock threshold.')) ?></p>
+        <form action="<?= $escaper->escapeUrl($block->actionUrl('policies', $id ? ['id' => (int)$id] : [])) ?>#kk-forecast"
+              method="get">
+            <input type="hidden" name="forecast" value="1">
+            <div class="kk-field-grid">
+                <?php foreach (['sku' => __('Magento SKU'), 'source' => __('Inventory Source'), 'website' => __('Website ID'),
+                    'quantity' => __('Proposed Source Quantity')] as $field => $label): ?>
+                    <label class="kk-field">
+                        <span><?= $escaper->escapeHtml($label) ?></span>
+                        <input type="<?= in_array($field, ['website', 'quantity'], true) ? 'number' : 'text' ?>"
+                               class="admin__control-text" name="<?= $escaper->escapeHtmlAttr($field) ?>"
+                               value="<?= $escaper->escapeHtmlAttr($forecastInput[$field]) ?>" required
+                            <?php if ($field === 'website'): ?>min="1" max="65535"
+                            <?php elseif ($field === 'quantity'): ?>min="0" step="0.0001" max="99999999.9999"
+                            <?php else: ?>maxlength="<?= $field === 'sku' ? 64 : 255 ?>"<?php endif; ?>>
+                    </label>
+                <?php endforeach; ?>
+                <label class="kk-field">
+                    <span><?= $escaper->escapeHtml(__('Proposed Source Status')) ?></span>
+                    <select class="admin__control-select" name="availability">
+                        <?php foreach (['auto' => __('Use Quantity'), '1' => __('In Stock'), '0' => __('Out of Stock')] as $value => $label): ?>
+                            <option value="<?= $escaper->escapeHtmlAttr($value) ?>"
+                                <?= (string)$value === $forecastInput['availability'] ? 'selected' : '' ?>><?= $escaper->escapeHtml($label) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+            </div>
+            <button type="submit" class="action-secondary"><?= $escaper->escapeHtml(__('Calculate Forecast')) ?></button>
+        </form>
+        <?php if ($forecast): ?>
+            <div class="kk-forecast-result">
+                <h3><?= $escaper->escapeHtml(__('%1 · %2', $forecast['sku'], $block->forecastStatus($forecast['status']))) ?></h3>
+                <dl class="kk-import-counts">
+                    <div><dt><?= $escaper->escapeHtml(__('Current Salable Quantity')) ?></dt>
+                        <dd><?= $escaper->escapeHtml($block->quantityValue($forecast['current_salable_qty'] ?? null)) ?></dd></div>
+                    <div><dt><?= $escaper->escapeHtml(__('Projected Salable Quantity')) ?></dt>
+                        <dd><?= $escaper->escapeHtml($block->quantityValue($forecast['projected_salable_qty'] ?? null)) ?></dd></div>
+                </dl>
+                <dl class="kk-import-meta">
+                    <?php foreach ([
+                        'stock_id' => __('Magento Stock ID'), 'current_source_qty' => __('Current Source Quantity'),
+                        'proposed_source_qty' => __('Proposed Source Quantity'), 'other_sources_qty' => __('Other Source Units'),
+                        'reserved_qty' => __('Net Reservations'), 'out_of_stock_threshold' => __('Out-of-Stock Threshold'),
+                    ] as $key => $label): ?>
+                        <?php if (array_key_exists($key, $forecast)): ?>
+                            <div>
+                                <dt><?= $escaper->escapeHtml($label) ?></dt>
+                                <dd><?= $escaper->escapeHtml($block->quantityValue($forecast[$key])) ?></dd>
+                            </div>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+                </dl>
+                <?php foreach ($forecast['limitations'] as $note): ?>
+                    <p class="kk-hint"><?= $escaper->escapeHtml(__($note)) ?></p>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+    </section>
+</div>

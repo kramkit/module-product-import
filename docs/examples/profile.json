@@ -1,0 +1,11 @@
+{
+    "name": "Sample catalog",
+    "filename": "products.csv",
+    "mode": "upsert",
+    "website_id": 1,
+    "default_source": "default",
+    "schedule": 0,
+    "max_changes": 25,
+    "max_price_change": 30,
+    "max_zero_stock": 2
+}

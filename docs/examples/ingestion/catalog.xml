@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<catalog>
+    <items>
+        <product sku="000124">
+            <details>
+                <name>Café travel mug</name>
+                <weight>0.42</weight>
+            </details>
+            <price>12.50</price>
+        </product>
+    </items>
+</catalog>

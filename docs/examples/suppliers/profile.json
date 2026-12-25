@@ -1,0 +1,22 @@
+{
+  "name": "Central supplier stock",
+  "mode": "supplier",
+  "filename": "central.csv",
+  "website_id": 1,
+  "store_id": 0,
+  "default_source": "supplier_inventory",
+  "policy_id": 1,
+  "supplier": "central",
+  "delimiter": "comma",
+  "mapping": {
+    "supplier_sku": "part_number",
+    "ean": "barcode",
+    "cost": "unit_cost",
+    "qty": "stock_on_hand",
+    "lead_days": "lead_days",
+    "version": "snapshot_version"
+  },
+  "max_changes": 100,
+  "max_zero_stock": 5,
+  "max_price_change": 20
+}

@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Email:etc/email_templates.xsd">
+    <template id="kramkit_import_supplier_purchase" label="Supplier Fulfillment Message"
+              file="purchase.html" type="html" module="KramKit_ProductImport" area="frontend"/>
+    <template id="kramkit_import_automation_summary" label="Product Import Workflow Summary"
+              file="automation_summary.html" type="text" module="KramKit_ProductImport" area="frontend"/>
+</config>

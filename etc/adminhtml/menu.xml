@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <add id="KramKit_ProductImport::view" title="Product Import" translate="title"
+             module="KramKit_ProductImport" parent="Magento_Backend::system_convert" sortOrder="45"
+             action="kkimport/manage/index" resource="KramKit_ProductImport::view"/>
+        <add id="KramKit_ProductImport::fulfillment" title="Supplier Fulfillment" translate="title"
+             module="KramKit_ProductImport" parent="Magento_Backend::system_convert" sortOrder="46"
+             action="kkimport/fulfillment/index" resource="KramKit_ProductImport::fulfill"/>
+    </menu>
+</config>

@@ -1,0 +1,572 @@
+{
+    "kramkit_import_profile": {
+        "column": {
+            "id": true,
+            "revision": true,
+            "filename": true,
+            "definition": true,
+            "next_run": true,
+            "processed_hash": true,
+            "baseline": true
+        },
+        "index": {
+            "KRAMKIT_IMPORT_PROFILE_NEXT_RUN": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_IMPORT_PROFILE_FILENAME": true
+        }
+    },
+    "kramkit_import_run": {
+        "column": {
+            "id": true,
+            "profile_id": true,
+            "profile_name": true,
+            "revision": true,
+            "kind": true,
+            "status": true,
+            "actor": true,
+            "created_at": true,
+            "finished_at": true,
+            "file_hash": true,
+            "plan_hash": true,
+            "preview_id": true,
+            "total": true,
+            "created": true,
+            "updated": true,
+            "unchanged": true,
+            "errors": true,
+            "applied": true,
+            "message": true,
+            "context": true,
+            "command": true,
+            "heartbeat": true,
+            "cursor": true,
+            "impact": true,
+            "quarantined": true
+        },
+        "index": {
+            "KRAMKIT_IMPORT_RUN_PROFILE_ID_ID": true,
+            "KRAMKIT_IMPORT_RUN_CREATED_AT": true,
+            "KRAMKIT_IMPORT_RUN_STATUS_ID": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "kramkit_import_row": {
+        "column": {
+            "run_id": true,
+            "position": true,
+            "report": true,
+            "applied": true,
+            "target_sku": true,
+            "target_source": true,
+            "payload": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_IMPORT_ROW_RUN_ID_KRAMKIT_IMPORT_RUN_ID": true
+        },
+        "index": {
+            "KRAMKIT_IMPORT_ROW_RUN_ID_TARGET_SKU": true,
+            "KRAMKIT_IMPORT_ROW_TARGET_SKU_RUN_ID": true
+        }
+    },
+    "kramkit_import_receipt": {
+        "column": {
+            "profile_id": true,
+            "digest": true,
+            "run_id": true,
+            "accepted_at": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "kramkit_import_supplier_policy": {
+        "column": {
+            "id": true,
+            "revision": true,
+            "source_code": true,
+            "definition": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_IMPORT_SUPPLIER_POLICY_SOURCE_CODE": true
+        }
+    },
+    "kramkit_import_supplier_snapshot": {
+        "column": {
+            "policy_id": true,
+            "supplier_code": true,
+            "version": true,
+            "content_hash": true,
+            "received_at": true,
+            "offer_count": true,
+            "offers": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "FK_76F35D93365CDFE75C27E35AE5F2FA1E": true
+        }
+    },
+    "kramkit_import_supplier_route": {
+        "column": {
+            "policy_id": true,
+            "policy_revision": true,
+            "snapshot_key": true,
+            "sku_key": true,
+            "website_id": true,
+            "supplier_code": true,
+            "valid_until": true
+        },
+        "index": {
+            "KRAMKIT_IMPORT_SUPPLIER_ROUTE_WEBSITE_ID_SKU_KEY": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "FK_8E7A251595CBB641C74407ACBE149ECB": true
+        }
+    },
+    "kramkit_import_order_route": {
+        "column": {
+            "order_id": true,
+            "expires_at": true
+        },
+        "index": {
+            "KRAMKIT_IMPORT_ORDER_ROUTE_EXPIRES_AT": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "kramkit_import_revision": {
+        "column": {
+            "profile_id": true,
+            "revision": true,
+            "definition": true,
+            "created_at": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "kramkit_import_event": {
+        "column": {
+            "profile_id": true,
+            "event_key": true,
+            "run_id": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "kramkit_import_part": {
+        "column": {
+            "run_id": true,
+            "part": true,
+            "cursor": true,
+            "stop": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_IMPORT_PART_RUN_ID_KRAMKIT_IMPORT_RUN_ID": true
+        }
+    },
+    "kramkit_import_supplier_snapshot_version": {
+        "column": {
+            "policy_id": true,
+            "supplier_code": true,
+            "version": true,
+            "content_hash": true,
+            "received_at": true,
+            "offer_count": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "FK_3523DA54FD003E918DE0189B339320C9": true
+        }
+    },
+    "kramkit_import_supplier_offer": {
+        "column": {
+            "policy_id": true,
+            "supplier_code": true,
+            "version": true,
+            "position": true,
+            "sku_key": true,
+            "sku": true,
+            "supplier_sku": true,
+            "ean": true,
+            "cost": true,
+            "qty": true,
+            "lead_days": true,
+            "observed_version": true,
+            "observed_at": true
+        },
+        "index": {
+            "IDX_074CBD5EAF87240156414EF542450DB4": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "FK_B4C97AF3120D36FA02893FBE4EFDEB26": true
+        }
+    },
+    "kramkit_import_supplier_pool_state": {
+        "column": {
+            "policy_id": true,
+            "sku_key": true,
+            "pool_code": true,
+            "cap_units": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "FK_31308153365E41D6CB4CBD0C1217BAEF": true
+        }
+    },
+    "kramkit_import_supplier_stock_state": {
+        "column": {
+            "policy_id": true,
+            "sku_key": true,
+            "sku": true,
+            "physical_units": true,
+            "entitled_units": true,
+            "depleted_units": true,
+            "supplier_code": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "FK_5D798AA35FF1C75EC0F52918ADAAFC3C": true
+        }
+    },
+    "kramkit_import_supplier_review": {
+        "column": {
+            "id": true,
+            "policy_id": true,
+            "signature": true,
+            "reviewed_at": true,
+            "scanned": true,
+            "changed": true,
+            "summary": true
+        },
+        "index": {
+            "KRAMKIT_IMPORT_SUPPLIER_REVIEW_POLICY_ID_ID": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "FK_7A7AAAD6C9356B5F56765C253E8CE9FB": true
+        }
+    },
+    "kramkit_import_fulfillment_order": {
+        "column": {
+            "order_id": true,
+            "website_id": true,
+            "currency": true,
+            "created_at": true,
+            "next_check": true
+        },
+        "index": {
+            "KRAMKIT_IMPORT_FULFILLMENT_ORDER_NEXT_CHECK_ORDER_ID": true,
+            "KRAMKIT_IMPORT_FULFILLMENT_ORDER_WEBSITE_ID_CREATED_AT": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "kramkit_import_fulfillment_demand": {
+        "column": {
+            "item_id": true,
+            "order_id": true,
+            "sku": true,
+            "ordered_qty": true,
+            "net_demand": true,
+            "unallocated_qty": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "FK_F6226F329634C1B7F88A0EBF44A346AF": true
+        }
+    },
+    "kramkit_import_fulfillment_pool": {
+        "column": {
+            "pool_key": true,
+            "held_qty": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "kramkit_import_fulfillment_purchase": {
+        "column": {
+            "id": true,
+            "reference": true,
+            "order_id": true,
+            "website_id": true,
+            "supplier_code": true,
+            "source_code": true,
+            "country": true,
+            "status": true,
+            "created_at": true,
+            "dispatched_at": true
+        },
+        "index": {
+            "KRAMKIT_IMPORT_FULFILLMENT_PURCHASE_WS_ID_SUPPLIER_CODE_STS_ID": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_IMPORT_FULFILLMENT_PURCHASE_REFERENCE": true,
+            "FK_44E401473F9C2774197421D115C03499": true
+        }
+    },
+    "kramkit_import_fulfillment_line": {
+        "column": {
+            "id": true,
+            "purchase_id": true,
+            "item_id": true,
+            "supplier_sku": true,
+            "pool_key": true,
+            "snapshot_token": true,
+            "unit_cost": true,
+            "unit_revenue": true,
+            "allocated_qty": true,
+            "shipped_qty": true,
+            "released_qty": true,
+            "rejected_qty": true,
+            "cancel_qty": true,
+            "reconciled_qty": true,
+            "reconciled_evidence": true,
+            "status": true,
+            "lead_days": true,
+            "due_at": true,
+            "on_time_shipped_qty": true
+        },
+        "index": {
+            "KRAMKIT_IMPORT_FULFILLMENT_LINE_POOL_KEY_ID": true,
+            "KRAMKIT_FULFILLMENT_LINE_POOL": true,
+            "KRAMKIT_FULFILLMENT_LINE_DUE": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "FK_E9995D917663502F522B5E75019D3F8E": true,
+            "FK_EE4277AABD25989DFA168BE05BE51EB2": true,
+            "KRAMKIT_FULFILLMENT_LINE_PURCHASE": true,
+            "KRAMKIT_FULFILLMENT_LINE_ITEM": true
+        }
+    },
+    "kramkit_import_fulfillment_message": {
+        "column": {
+            "id": true,
+            "purchase_id": true,
+            "reference": true,
+            "website_id": true,
+            "supplier_code": true,
+            "kind": true,
+            "status": true,
+            "payload": true,
+            "dispatched_at": true
+        },
+        "index": {
+            "KRAMKIT_IMPORT_FULFILLMENT_MESSAGE_WS_ID_SUPPLIER_CODE_STS_ID": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_IMPORT_FULFILLMENT_MESSAGE_REFERENCE": true,
+            "FK_48CA5D26A613CA4C7A60CDC6F32BDC30": true
+        }
+    },
+    "kramkit_import_fulfillment_receipt": {
+        "column": {
+            "website_id": true,
+            "supplier_code": true,
+            "event_id": true,
+            "purchase_id": true,
+            "event_type": true,
+            "digest": true,
+            "shipment_id": true,
+            "created_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "FK_02AB01C0B823786370A2ED24DAE2B754": true
+        }
+    },
+    "kramkit_import_token": {
+        "column": {
+            "connection_id": true,
+            "token": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "kramkit_import_connection": {
+        "column": {
+            "alias": true,
+            "revision": true,
+            "configuration": true,
+            "updated_at": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "kramkit_import_managed": {
+        "column": {
+            "profile_id": true,
+            "store_id": true,
+            "sku": true,
+            "product_id": true,
+            "state": true,
+            "present": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "kramkit_import_automation": {
+        "column": {
+            "id": true,
+            "revision": true,
+            "name": true,
+            "expression": true,
+            "enabled": true,
+            "next_run": true,
+            "definition": true,
+            "credentials": true,
+            "watermarks": true
+        },
+        "index": {
+            "KRAMKIT_IMPORT_AUTOMATION_NEXT": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "kramkit_import_automation_profile": {
+        "column": {
+            "workflow_id": true,
+            "profile_id": true
+        },
+        "index": {
+            "KRAMKIT_IMPORT_AUTOMATION_PROFILE_PROFILE": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_IMPORT_AUTO_PROFILE_WORKFLOW": true,
+            "KRAMKIT_IMPORT_AUTO_PROFILE_PROFILE": true
+        }
+    },
+    "kramkit_import_automation_run": {
+        "column": {
+            "id": true,
+            "workflow_id": true,
+            "revision": true,
+            "status": true,
+            "actor": true,
+            "created_at": true,
+            "finished_at": true,
+            "next_check": true,
+            "state": true
+        },
+        "index": {
+            "KRAMKIT_IMPORT_AUTOMATION_RUN_NEXT": true,
+            "KRAMKIT_IMPORT_AUTOMATION_RUN_WORKFLOW": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_IMPORT_AUTO_RUN_WORKFLOW": true
+        }
+    },
+    "kramkit_import_fulfillment_channel": {
+        "column": {
+            "website_id": true,
+            "supplier_code": true,
+            "channel": true,
+            "destination": true,
+            "callback": true,
+            "inbox_enabled": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "kramkit_import_fulfillment_delivery": {
+        "column": {
+            "message_id": true,
+            "channel": true,
+            "destination_key": true,
+            "state": true,
+            "attempted_at": true,
+            "attempts": true,
+            "evidence": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_FULFILLMENT_DELIVERY_MESSAGE": true
+        }
+    },
+    "kramkit_import_fulfillment_portal": {
+        "column": {
+            "purchase_id": true,
+            "token_hash": true,
+            "expires_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_FULFILLMENT_PORTAL_PURCHASE": true
+        }
+    },
+    "kramkit_import_fulfillment_settlement": {
+        "column": {
+            "id": true,
+            "line_id": true,
+            "evidence": true,
+            "shipped_qty": true,
+            "revenue": true,
+            "cost": true,
+            "fees": true,
+            "created_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_FULFILLMENT_SETTLEMENT_EVIDENCE": true,
+            "KRAMKIT_FULFILLMENT_SETTLEMENT_LINE": true
+        }
+    },
+    "kramkit_import_approval": {
+        "column": {
+            "preview_id": true,
+            "reviewer": true,
+            "witness": true,
+            "approved_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_IMPORT_APPROVAL_PREVIEW_RUN_ID": true
+        }
+    },
+    "kramkit_import_audit": {
+        "column": {
+            "id": true,
+            "actor": true,
+            "action": true,
+            "method": true,
+            "targets": true,
+            "occurred_at": true,
+            "outcome": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "kramkit_import_latency": {
+        "column": {
+            "minute": true,
+            "samples": true,
+            "duration_ms": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    }
+}

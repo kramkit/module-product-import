@@ -1,0 +1,12 @@
+[
+  {
+    "sku": "sample-generated-kit",
+    "product_type": "configurable",
+    "name": "Generated Field Kit",
+    "attribute_set_code": "Generated Field Kits",
+    "create_attribute_set": "1",
+    "attribute_definitions": "[{\"code\":\"kit_size\",\"label\":\"Kit size\",\"type\":\"select\",\"scope\":\"global\",\"options\":[\"Small\",\"Large\"]}]",
+    "configurable_attributes": "kit_size",
+    "generate_variations": "{\"sku_pattern\":\"{parent}-{kit_size}\",\"defaults\":{\"price\":\"39.50\",\"weight\":\"0.75\"},\"variants\":[{\"attributes\":{\"kit_size\":\"Small\"}},{\"sku\":\"sample-generated-kit-large\",\"attributes\":{\"kit_size\":\"Large\"},\"fields\":{\"price\":\"49.50\",\"weight\":\"0.95\"}}]}"
+  }
+]

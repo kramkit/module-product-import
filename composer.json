@@ -1,0 +1,71 @@
+{
+    "name": "kramkit/module-product-import",
+    "description": "Magento supplier catalog imports, guarded price and multi-source inventory updates, sourcing policies and background processing",
+    "type": "magento2-module",
+    "license": "MIT",
+    "homepage": "https://kramkit.com/",
+    "require": {
+        "ext-curl": "*",
+        "ext-dom": "*",
+        "ext-gd": "*",
+        "ext-iconv": "*",
+        "ext-json": "*",
+        "ext-libxml": "*",
+        "ext-mbstring": "*",
+        "ext-xmlreader": "*",
+        "ext-zip": "*",
+        "ext-zlib": "*",
+        "magento/framework": "^103.0.7",
+        "magento/framework-message-queue": "^100.4",
+        "magento/module-admin-notification": "^100.4",
+        "magento/module-authorization": "^100.4",
+        "magento/module-backend": "^102.0",
+        "magento/module-bundle": "^101.0",
+        "magento/module-catalog": "^104.0",
+        "magento/module-catalog-inventory": "^100.4",
+        "magento/module-catalog-url-rewrite": "^100.4",
+        "magento/module-config": "^101.2",
+        "magento/module-configurable-product": "^100.4",
+        "magento/module-cron": "^100.4",
+        "magento/module-customer": "^103.0",
+        "magento/module-downloadable": "^100.4",
+        "magento/module-eav": "^102.1",
+        "magento/module-email": "^101.1",
+        "magento/module-grouped-product": "^100.4",
+        "magento/module-inventory-api": "^1.2",
+        "magento/module-inventory-catalog": "^1.3",
+        "magento/module-inventory-catalog-api": "^1.3",
+        "magento/module-inventory-configuration-api": "^1.2",
+        "magento/module-inventory-reservations-api": "^1.2",
+        "magento/module-inventory-sales-api": "^1.2",
+        "magento/module-inventory-shipping": "^1.2",
+        "magento/module-message-queue": "^100.4",
+        "magento/module-quote": "^101.2",
+        "magento/module-sales": "^103.0",
+        "magento/module-store": "^101.1",
+        "magento/module-url-rewrite": "^102.0",
+        "magento/module-webapi": "^100.4",
+        "php": "^8.2",
+        "psr/log": "^2.0 || ^3.0",
+        "symfony/console": "^6.4 || ^7.0 || ^8.0"
+    },
+    "suggest": {
+        "kramkit/module-core": "Optional extension inventory and update checks on compatible releases.",
+        "phpseclib/phpseclib": "Install ^3 to enable SFTP connections.",
+        "ext-pdo_sqlite": "Enable disk-backed secondary file joins and automatic catalog grouping.",
+        "aws/aws-sdk-php": "Install ^3 for S3 connections.",
+        "kramkit/module-pdf-studio": "Generate purchase order documents with PDF Studio.",
+        "kramkit/module-product-feed": "Exchange verified catalog artifacts and publish feeds after a successful import."
+    },
+    "autoload": {
+        "files": [
+            "registration.php"
+        ],
+        "psr-4": {
+            "KramKit\\ProductImport\\": ""
+        },
+        "exclude-from-classmap": [
+            "/Test/"
+        ]
+    }
+}

@@ -1,0 +1,11 @@
+{
+  "data": {
+    "products": [
+      {
+        "sku": "000124",
+        "details": {"name": "Café travel mug", "weight": 0.42},
+        "price": 12.50
+      }
+    ]
+  }
+}

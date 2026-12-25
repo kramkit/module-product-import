@@ -1,0 +1,59 @@
+<?xml version="1.0"?>
+<routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Webapi:etc/webapi.xsd">
+    <route url="/V1/kramkit/import/:profileId/trigger" method="POST" secure="true">
+        <service class="KramKit\ProductImport\Api\TriggerInterface" method="trigger"/>
+        <resources><resource ref="KramKit_ProductImport::trigger"/></resources>
+    </route>
+    <route url="/V1/kramkit/exchange/profiles" method="GET" secure="true">
+        <service class="KramKit\ProductImport\Api\ExchangeInterface" method="profiles"/>
+        <resources><resource ref="KramKit_ProductImport::exchange_view"/></resources>
+    </route>
+    <route url="/V1/kramkit/exchange/profiles/:profileId" method="GET" secure="true">
+        <service class="KramKit\ProductImport\Api\ExchangeInterface" method="profile"/>
+        <resources><resource ref="KramKit_ProductImport::exchange_view"/></resources>
+    </route>
+    <route url="/V1/kramkit/exchange/profiles" method="POST" secure="true">
+        <service class="KramKit\ProductImport\Api\ExchangeInterface" method="save"/>
+        <resources><resource ref="KramKit_ProductImport::exchange_manage"/></resources>
+    </route>
+    <route url="/V1/kramkit/exchange/profiles/:profileId/delivery" method="POST" secure="true">
+        <service class="KramKit\ProductImport\Api\ExchangeInterface" method="stage"/>
+        <resources><resource ref="KramKit_ProductImport::exchange_manage"/></resources>
+    </route>
+    <route url="/V1/kramkit/exchange/profiles/:profileId/pull" method="POST" secure="true">
+        <service class="KramKit\ProductImport\Api\ExchangeInterface" method="pull"/>
+        <resources><resource ref="KramKit_ProductImport::exchange_manage"/></resources>
+    </route>
+    <route url="/V1/kramkit/exchange/profiles/:profileId/feed" method="POST" secure="true">
+        <service class="KramKit\ProductImport\Api\ExchangeInterface" method="stageFeed"/>
+        <resources><resource ref="KramKit_ProductImport::exchange_manage"/></resources>
+    </route>
+    <route url="/V1/kramkit/exchange/profiles/:profileId/preview" method="POST" secure="true">
+        <service class="KramKit\ProductImport\Api\ExchangeInterface" method="preview"/>
+        <resources><resource ref="KramKit_ProductImport::exchange_manage"/></resources>
+    </route>
+    <route url="/V1/kramkit/exchange/profiles/:profileId/apply" method="POST" secure="true">
+        <service class="KramKit\ProductImport\Api\ExchangeInterface" method="apply"/>
+        <resources><resource ref="KramKit_ProductImport::exchange_apply"/></resources>
+    </route>
+    <route url="/V1/kramkit/exchange/runs/:runId/control" method="POST" secure="true">
+        <service class="KramKit\ProductImport\Api\ExchangeInterface" method="control"/>
+        <resources><resource ref="KramKit_ProductImport::exchange_apply"/></resources>
+    </route>
+    <route url="/V1/kramkit/exchange/profiles/:profileId/runs" method="GET" secure="true">
+        <service class="KramKit\ProductImport\Api\ExchangeInterface" method="runs"/>
+        <resources><resource ref="KramKit_ProductImport::exchange_view"/></resources>
+    </route>
+    <route url="/V1/kramkit/exchange/runs/:runId" method="GET" secure="true">
+        <service class="KramKit\ProductImport\Api\ExchangeInterface" method="run"/>
+        <resources><resource ref="KramKit_ProductImport::exchange_view"/></resources>
+    </route>
+    <route url="/V1/kramkit/exchange/runs/:runId/report" method="GET" secure="true">
+        <service class="KramKit\ProductImport\Api\ExchangeInterface" method="report"/>
+        <resources><resource ref="KramKit_ProductImport::exchange_view"/></resources>
+    </route>
+    <route url="/V1/kramkit/exchange/runs/:runId/shared-catalog/:catalogId" method="POST" secure="true">
+        <service class="KramKit\ProductImport\Api\ExchangeInterface" method="assignSharedCatalog"/>
+        <resources><resource ref="KramKit_ProductImport::exchange_shared_catalog"/></resources>
+    </route>
+</routes>

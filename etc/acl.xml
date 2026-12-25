@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Acl/etc/acl.xsd">
+    <acl>
+        <resources>
+            <resource id="Magento_Backend::admin">
+                <resource id="Magento_Backend::system">
+                    <resource id="Magento_Backend::convert">
+                        <resource id="KramKit_ProductImport::product_import"
+                                  title="Product Import" translate="title" sortOrder="45">
+                            <resource id="KramKit_ProductImport::view"
+                                      title="View Profiles and Run Reports" translate="title" sortOrder="10"/>
+                            <resource id="KramKit_ProductImport::manage"
+                                      title="Manage Profiles, Upload Files and Preview" translate="title" sortOrder="20"/>
+                            <resource id="KramKit_ProductImport::connections" title="Manage Supplier Connections" translate="title" sortOrder="35"/>
+                            <resource id="KramKit_ProductImport::trigger" title="Trigger Configured Imports" translate="title" sortOrder="40"/>
+                            <resource id="KramKit_ProductImport::fulfill" title="Manage Supplier Fulfillment" translate="title" sortOrder="50"/>
+                            <resource id="KramKit_ProductImport::exchange_view" title="Read Exchange Profiles and Reports" translate="title" sortOrder="55"/>
+                            <resource id="KramKit_ProductImport::exchange_manage" title="Manage Exchange Profiles and Deliveries" translate="title" sortOrder="60"/>
+                            <resource id="KramKit_ProductImport::exchange_shared_catalog" title="Assign Imported Products to Shared Catalogs" translate="title" sortOrder="67"/>
+                            <resource id="KramKit_ProductImport::exchange_apply" title="Apply Exchange Imports" translate="title" sortOrder="65"/>
+                            <resource id="KramKit_ProductImport::review" title="Approve Critical Import Previews" translate="title" sortOrder="70"/>
+                            <resource id="KramKit_ProductImport::audit" title="View Import Audit Trail" translate="title" sortOrder="75"/>
+                            <resource id="KramKit_ProductImport::apply"
+                                      title="Apply Imports and Manage Scheduled Imports" translate="title" sortOrder="30"/>
+                        </resource>
+                    </resource>
+                </resource>
+            </resource>
+        </resources>
+    </acl>
+</config>

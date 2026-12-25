@@ -1,0 +1,60 @@
+.kk-import .kk-credentials,
+.kk-import .kk-policy-editor fieldset {
+    border: 1px solid #ddd;
+    margin: 1.4rem 0;
+    min-width: 0;
+    padding: 1.2rem;
+}
+
+.kk-import .kk-credentials legend,
+.kk-import .kk-policy-editor legend {
+    color: #303030;
+    font-size: 1.6rem;
+    font-weight: 600;
+    padding: 0 .5rem;
+}
+
+.kk-import .kk-connection-probe {
+    align-items: center;
+    border-top: 1px solid #ddd;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-top: 1.6rem;
+    padding-top: 1.6rem;
+}
+
+.kk-import .kk-policy-editor details {
+    border: 1px solid #ddd;
+    margin: 1rem 0;
+    padding: 1rem;
+}
+
+.kk-import .kk-policy-editor summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.kk-import .kk-policy-editor .kk-policy-rows {
+    display: grid;
+    gap: .8rem;
+    margin: .8rem 0;
+}
+
+.kk-import .kk-policy-editor .kk-policy-row {
+    align-items: end;
+    background: #f8f8f8;
+    display: grid;
+    gap: .8rem;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    padding: .8rem;
+}
+
+.kk-import .kk-policy-editor .kk-policy-row label {
+    min-width: 0;
+}
+
+.kk-import .kk-policy-editor .kk-policy-row button {
+    align-self: end;
+    justify-self: start;
+}

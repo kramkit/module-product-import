@@ -1,0 +1,145 @@
+<?php
+/** @var \KramKit\ProductImport\Block\Adminhtml\Connections $block */
+/** @var \Magento\Framework\Escaper $escaper */
+declare(strict_types=1);
+
+$connection = $block->getData('connection');
+$connections = $block->getData('connections');
+$alias = $connection['alias'] ?? '';
+?>
+<div class="kk-import">
+    <div class="kk-import-toolbar">
+        <?php if ($block->canViewProfiles()): ?>
+            <a class="action-default" href="<?= $escaper->escapeUrl($block->actionUrl('index')) ?>">
+                <?= $escaper->escapeHtml(__('Back to Profiles')) ?>
+            </a>
+        <?php endif; ?>
+        <a class="action-primary" href="<?= $escaper->escapeUrl($block->actionUrl('connections')) ?>#kk-connection-edit">
+            <?= $escaper->escapeHtml(__('New Supplier Connection')) ?>
+        </a>
+    </div>
+    <section class="kk-import-section" aria-labelledby="kk-connection-list">
+        <h2 id="kk-connection-list"><?= $escaper->escapeHtml(__('Connection Aliases')) ?></h2>
+        <p><?= $escaper->escapeHtml(__('Enter a saved alias in an import profile to retrieve its supplier file.')) ?></p>
+        <?php if (!$connections): ?>
+            <p><?= $escaper->escapeHtml(__('No supplier connection aliases are configured.')) ?></p>
+        <?php else: ?>
+            <div class="kk-import-table">
+                <table class="data-grid">
+                    <thead>
+                        <tr>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Alias')) ?></th>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Configuration')) ?></th>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Action')) ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($connections as $entry): ?>
+                            <tr>
+                                <td><code><?= $escaper->escapeHtml($entry['alias']) ?></code></td>
+                                <td><?= $escaper->escapeHtml($entry['managed'] ? __('Magento Admin') : __('Deployment')) ?></td>
+                                <td>
+                                    <?php if ($entry['managed']): ?>
+                                        <a href="<?= $escaper->escapeUrl($block->actionUrl('connections', ['alias' => $entry['alias']])) ?>#kk-connection-edit">
+                                            <?= $escaper->escapeHtml(__('Edit %1', $entry['alias'])) ?>
+                                        </a>
+                                    <?php else: ?>
+                                        <?= $escaper->escapeHtml(__('Managed in deployment configuration')) ?>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    </section>
+    <section class="kk-import-section" id="kk-connection-edit" aria-labelledby="kk-connection-title">
+        <h2 id="kk-connection-title"><?= $escaper->escapeHtml($alias !== '' ? __('Connection %1', $alias) : __('New Supplier Connection')) ?></h2>
+        <p><?= $escaper->escapeHtml(__('Use a dedicated supplier credential with read access to the intended file.')) ?></p>
+        <form action="<?= $escaper->escapeUrl($block->actionUrl('connectionSave')) ?>" method="post"
+              autocomplete="off" data-mage-init="<?= $escaper->escapeHtmlAttr($block->initialization()) ?>">
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+            <input type="hidden" name="revision" value="<?= (int)($connection['revision'] ?? 0) ?>">
+            <div class="kk-field-grid">
+                <label class="kk-field">
+                    <span><?= $escaper->escapeHtml(__('Profile Connection Alias')) ?></span>
+                    <input type="text" class="admin__control-text" name="alias" required
+                           pattern="[a-z0-9_\-]{1,64}" maxlength="64"
+                           value="<?= $escaper->escapeHtmlAttr($alias) ?>" <?= $alias !== '' ? 'readonly' : '' ?>>
+                </label>
+                <label class="kk-field">
+                    <span><?= $escaper->escapeHtml(__('Connection Type')) ?></span>
+                    <select class="admin__control-select" name="connection[type]" data-kk-connection-type>
+                        <?php foreach ($block->types() as $type => $label): ?>
+                            <option value="<?= $escaper->escapeHtmlAttr($type) ?>"
+                                <?= $type === ($connection['type'] ?? 'https') ? 'selected' : '' ?>>
+                                <?= $escaper->escapeHtml($label) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+                <label class="kk-field">
+                    <span><?= $escaper->escapeHtml(__('Authentication')) ?></span>
+                    <select class="admin__control-select" name="connection[auth]" data-kk-connection-auth>
+                        <?php foreach ($block->authenticationMethods() as $auth => $label): ?>
+                            <option value="<?= $escaper->escapeHtmlAttr($auth) ?>"
+                                <?= $auth === ($connection['auth'] ?? 'none') ? 'selected' : '' ?>>
+                                <?= $escaper->escapeHtml($label) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+                <?php foreach ($block->fieldLabels() as $field => $label): ?>
+                    <label class="kk-field" data-kk-destination="<?= $escaper->escapeHtmlAttr($field) ?>">
+                        <span><?= $escaper->escapeHtml($label) ?></span>
+                        <input type="<?= $field === 'url' ? 'url' : 'text' ?>" class="admin__control-text"
+                               name="connection[<?= $escaper->escapeHtmlAttr($field) ?>]"
+                               value="<?= $escaper->escapeHtmlAttr($connection[$field] ?? ($field === 'port' ? '22' : '')) ?>"
+                               maxlength="4096" <?= $field === 'port' ? 'readonly' : '' ?>>
+                    </label>
+                <?php endforeach; ?>
+            </div>
+            <fieldset class="kk-credentials" data-kk-credentials>
+                <legend><?= $escaper->escapeHtml(__('Connection Credentials')) ?></legend>
+                <p class="kk-hint"><?= $escaper->escapeHtml(__('Blank fields keep saved credentials for the same destination and authentication. Enter fresh credentials after changing either. Verify SFTP host keys with the supplier before saving.')) ?></p>
+                <div class="kk-field-grid">
+                    <?php foreach ($block->secretLabels() as $field => $label): ?>
+                        <div data-kk-secret="<?= $escaper->escapeHtmlAttr($field) ?>">
+                            <label class="kk-field">
+                                <span><?= $escaper->escapeHtml($label) ?></span>
+                                <?php if ($field === 'private_key'): ?>
+                                    <textarea class="admin__control-textarea" name="connection[private_key]" rows="4"
+                                              maxlength="32768" autocomplete="off" spellcheck="false"></textarea>
+                                <?php else: ?>
+                                    <input type="password" class="admin__control-text"
+                                           name="connection[<?= $escaper->escapeHtmlAttr($field) ?>]"
+                                           maxlength="32768" autocomplete="new-password">
+                                <?php endif; ?>
+                            </label>
+                            <?php if ($connection['configured'][$field] ?? false): ?>
+                                <span class="kk-hint"><?= $escaper->escapeHtml(__('Credential saved')) ?></span>
+                                <?php if (in_array($field, ['key_passphrase', 'session_token'], true)): ?>
+                                    <label class="kk-import-checkbox">
+                                        <input type="checkbox" name="connection[clear_<?= $escaper->escapeHtmlAttr($field) ?>]" value="1">
+                                        <span><?= $escaper->escapeHtml(__('Clear saved credential')) ?></span>
+                                    </label>
+                                <?php endif; ?>
+                            <?php endif; ?>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </fieldset>
+            <button type="submit" class="action-primary"><?= $escaper->escapeHtml(__('Save Connection')) ?></button>
+        </form>
+        <?php if ($alias !== ''): ?>
+            <form action="<?= $escaper->escapeUrl($block->actionUrl('connectionTest')) ?>" method="post" class="kk-connection-probe">
+                <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+                <input type="hidden" name="alias" value="<?= $escaper->escapeHtmlAttr($alias) ?>">
+                <input type="hidden" name="revision" value="<?= (int)$connection['revision'] ?>">
+                <button type="submit" class="action-secondary"><?= $escaper->escapeHtml(__('Test Saved Connection')) ?></button>
+                <span class="kk-hint"><?= $escaper->escapeHtml(__('Checks access to the saved supplier file without running an import.')) ?></span>
+            </form>
+        <?php endif; ?>
+    </section>
+</div>

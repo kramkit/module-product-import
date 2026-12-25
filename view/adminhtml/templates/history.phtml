@@ -1,0 +1,100 @@
+<?php
+/** @var \KramKit\ProductImport\Block\Adminhtml\Workspace $block */
+/** @var \Magento\Framework\Escaper $escaper */
+declare(strict_types=1);
+
+$profile = $block->getData('profile');
+$runs = $block->getData('runs');
+?>
+<div class="kk-import">
+    <div class="kk-import-toolbar">
+        <a href="<?= $escaper->escapeUrl($block->deskUrl('evidence', $profile ? ['profile_id' => (int)$profile['id']] : [])) ?>"
+           class="action-default"><?= $escaper->escapeHtml(__('Run Evidence')) ?></a>
+        <a href="<?= $escaper->escapeUrl($block->actionUrl('index')) ?>" class="action-default">
+            <?= $escaper->escapeHtml(__('Back to Profiles')) ?>
+        </a>
+        <a href="<?= $escaper->escapeUrl($block->actionUrl('history', $profile ? ['profile_id' => (int)$profile['id']] : [])) ?>"
+           class="action-default"><?= $escaper->escapeHtml(__('Refresh History')) ?></a>
+        <?php if ($profile && !$block->getData('restricted')): ?>
+            <a href="<?= $escaper->escapeUrl($block->actionUrl('edit', ['id' => (int)$profile['id']])) ?>"
+               class="action-default">
+                <?= $escaper->escapeHtml(__('Profile Settings')) ?>
+            </a>
+            <a href="<?= $escaper->escapeUrl($block->actionUrl('history')) ?>" class="action-default">
+                <?= $escaper->escapeHtml(__('All Profiles')) ?>
+            </a>
+        <?php endif; ?>
+    </div>
+    <?php if ($profile): ?>
+        <h2><?= $escaper->escapeHtml($profile['name']) ?></h2>
+    <?php endif; ?>
+
+    <?php if (!$runs): ?>
+        <div class="message message-notice"><?= $escaper->escapeHtml(__('No import runs are available.')) ?></div>
+    <?php else: ?>
+        <div class="kk-import-table">
+            <table class="data-grid">
+                <caption><?= $escaper->escapeHtml(__('Recent Import Runs')) ?></caption>
+                <thead>
+                    <tr>
+                        <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Run')) ?></th>
+                        <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Profile')) ?></th>
+                        <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Type')) ?></th>
+                        <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Status')) ?></th>
+                        <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Submitted (UTC)')) ?></th>
+                        <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Rows')) ?></th>
+                        <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Errors')) ?></th>
+                        <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Quarantined')) ?></th>
+                        <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Applied')) ?></th>
+                        <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Progress')) ?></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($runs as $run): ?>
+                        <tr>
+                            <td>
+                                <a href="<?= $escaper->escapeUrl($block->actionUrl('report', ['id' => (int)$run['id']])) ?>"
+                                   aria-label="<?= $escaper->escapeHtmlAttr(__('Open report for run %1', (int)$run['id'])) ?>">
+                                    #<?= (int)$run['id'] ?>
+                                </a>
+                            </td>
+                            <td><?= $escaper->escapeHtml($run['profile_name']) ?></td>
+                            <td><?= $escaper->escapeHtml($block->runKind($run['kind'])) ?></td>
+                            <td>
+                                <span class="<?= $escaper->escapeHtmlAttr($block->statusClass($run['status'])) ?>">
+                                    <?= $escaper->escapeHtml($block->statusLabel($run['status'])) ?>
+                                </span>
+                            </td>
+                            <td><?= $escaper->escapeHtml($run['created_at']) ?></td>
+                            <td><?= (int)$run['total'] ?></td>
+                            <td><?= (int)$run['errors'] ?></td>
+                            <td>
+                                <?php if (!empty($run['quarantined'])): ?>
+                                    <a href="<?= $escaper->escapeUrl($block->deskUrl('evidence', ['run_id' => (int)$run['id']])) ?>#kk-desk-quarantine">
+                                        <?= (int)$run['quarantined'] ?></a>
+                                <?php else: ?>
+                                    0
+                                <?php endif; ?>
+                            </td>
+                            <td><?= (int)$run['applied'] ?></td>
+                            <td>
+                                <?php if ($block->isActive($run)): ?>
+                                    <div><?= $escaper->escapeHtml((int)$run['cursor'] > 0
+                                        ? __('%1 of %2 processed', $run['cursor'], $run['total'])
+                                        : __('%1 rows checked', $run['total'])) ?></div>
+                                    <?php if ($run['heartbeat']): ?>
+                                        <span class="kk-hint"><?= $escaper->escapeHtml(__('Last activity %1 UTC', $run['heartbeat'])) ?></span>
+                                    <?php endif; ?>
+                                <?php elseif ($run['message'] !== ''): ?>
+                                    <?= $escaper->escapeHtml(__($run['message'])) ?>
+                                <?php else: ?>
+                                    —
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+</div>

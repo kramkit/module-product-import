@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="kkimport_workspace"/>
+    <head>
+        <css src="KramKit_ProductImport::css/automation.css"/>
+    </head>
+    <body>
+        <referenceContainer name="content">
+            <block class="KramKit\ProductImport\Block\Adminhtml\Automation" name="kramkit.product.import"
+                   template="KramKit_ProductImport::automation.phtml"/>
+        </referenceContainer>
+    </body>
+</page>

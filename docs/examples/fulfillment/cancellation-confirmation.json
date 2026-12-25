@@ -1,0 +1,7 @@
+{
+    "schema": 1,
+    "event_id": "demo-cancellation-001",
+    "type": "cancel",
+    "purchase_ref": "kk-0123456789abcdef0123456789abcdef",
+    "message_ref": "kk-a123456789abcdef0123456789abcdef"
+}

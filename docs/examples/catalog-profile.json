@@ -1,0 +1,7 @@
+{
+    "name": "Configurable product with generated variants",
+    "mode": "catalog",
+    "filename": "generated-variants.json",
+    "website_id": 1,
+    "max_changes": 3
+}

@@ -1,0 +1,2750 @@
+{
+  "list-price": {
+    "profile": {
+      "name": "Retail list price",
+      "mode": "prices",
+      "filename": "list-price.csv",
+      "mapping": {
+        "sku": "Item",
+        "price": "RRP"
+      },
+      "transforms": {
+        "price": []
+      },
+      "max_changes": 50,
+      "max_price_change": 35
+    },
+    "example": {
+      "Item": "DEMO-01",
+      "RRP": "24.90"
+    }
+  },
+  "net-margin": {
+    "profile": {
+      "name": "Net cost with a 30 percent target margin",
+      "mode": "prices",
+      "filename": "net-margin.csv",
+      "mapping": {
+        "sku": "Item",
+        "price": "Net"
+      },
+      "transforms": {
+        "price": [
+          {
+            "op": "margin",
+            "value": 30
+          },
+          {
+            "op": "round",
+            "value": 2
+          }
+        ]
+      },
+      "max_changes": 50,
+      "max_price_change": 35
+    },
+    "example": {
+      "Item": "DEMO-01",
+      "Net": "15.95"
+    }
+  },
+  "wholesale": {
+    "profile": {
+      "name": "Wholesale markup and rounding",
+      "mode": "prices",
+      "filename": "wholesale.csv",
+      "mapping": {
+        "sku": "Item",
+        "price": "Cost"
+      },
+      "transforms": {
+        "price": [
+          {
+            "op": "markup",
+            "value": 35
+          },
+          {
+            "op": "round",
+            "value": 2
+          }
+        ]
+      },
+      "max_changes": 50,
+      "max_price_change": 35
+    },
+    "example": {
+      "Item": "DEMO-01",
+      "Cost": "8"
+    }
+  },
+  "gross-net": {
+    "profile": {
+      "name": "Remove 20 percent tax from gross",
+      "mode": "prices",
+      "filename": "gross-net.csv",
+      "mapping": {
+        "sku": "Item",
+        "price": "Gross"
+      },
+      "transforms": {
+        "price": [
+          {
+            "op": "calculate",
+            "operator": "divide",
+            "source": "TaxFactor"
+          },
+          {
+            "op": "round",
+            "value": 2
+          }
+        ]
+      },
+      "max_changes": 50,
+      "max_price_change": 35
+    },
+    "example": {
+      "Item": "DEMO-01",
+      "Gross": "24.00",
+      "TaxFactor": "1.2"
+    }
+  },
+  "foreign": {
+    "profile": {
+      "name": "Convert supplier currency at row rate",
+      "mode": "prices",
+      "filename": "foreign.csv",
+      "mapping": {
+        "sku": "Item",
+        "price": "Foreign"
+      },
+      "transforms": {
+        "price": [
+          {
+            "op": "calculate",
+            "operator": "multiply",
+            "source": "Rate"
+          },
+          {
+            "op": "round",
+            "value": 2
+          }
+        ]
+      },
+      "max_changes": 50,
+      "max_price_change": 35
+    },
+    "example": {
+      "Item": "DEMO-01",
+      "Foreign": "49",
+      "Rate": "1.15"
+    }
+  },
+  "euro-price": {
+    "profile": {
+      "name": "Comma decimal price",
+      "mode": "prices",
+      "filename": "euro-price.csv",
+      "mapping": {
+        "sku": "Item",
+        "price": "Retail"
+      },
+      "transforms": {
+        "price": [
+          {
+            "op": "decimal_comma"
+          }
+        ]
+      },
+      "max_changes": 50,
+      "max_price_change": 35,
+      "delimiter": "semicolon"
+    },
+    "example": {
+      "Item": "DEMO-01",
+      "Retail": "24,95"
+    }
+  },
+  "landed": {
+    "profile": {
+      "name": "Freight plus fixed margin",
+      "mode": "prices",
+      "filename": "landed.csv",
+      "mapping": {
+        "sku": "Item",
+        "price": "Cost"
+      },
+      "transforms": {
+        "price": [
+          {
+            "op": "calculate",
+            "operator": "add",
+            "source": "Shipping"
+          },
+          {
+            "op": "margin",
+            "value": 25
+          },
+          {
+            "op": "round",
+            "value": 2
+          }
+        ]
+      },
+      "max_changes": 50,
+      "max_price_change": 35
+    },
+    "example": {
+      "Item": "DEMO-01",
+      "Cost": "22",
+      "Shipping": "4"
+    }
+  },
+  "case-price": {
+    "profile": {
+      "name": "Per-unit price from a case",
+      "mode": "prices",
+      "filename": "case-price.csv",
+      "mapping": {
+        "sku": "Item",
+        "price": "Case"
+      },
+      "transforms": {
+        "price": [
+          {
+            "op": "calculate",
+            "operator": "divide",
+            "source": "Units"
+          },
+          {
+            "op": "round",
+            "value": 2
+          }
+        ]
+      },
+      "max_changes": 50,
+      "max_price_change": 35
+    },
+    "example": {
+      "Item": "DEMO-01",
+      "Case": "120",
+      "Units": "12"
+    }
+  },
+  "sale-guard": {
+    "profile": {
+      "name": "Use listed retail with a minimum price",
+      "mode": "prices",
+      "filename": "sale-guard.csv",
+      "mapping": {
+        "sku": "Item",
+        "price": "List"
+      },
+      "transforms": {
+        "price": [
+          {
+            "op": "floor",
+            "value": 20
+          }
+        ]
+      },
+      "max_changes": 50,
+      "max_price_change": 35
+    },
+    "example": {
+      "Item": "DEMO-01",
+      "List": "16"
+    }
+  },
+  "promo": {
+    "profile": {
+      "name": "Seasonal discount by collection",
+      "mode": "prices",
+      "filename": "promo.csv",
+      "mapping": {
+        "sku": "Item",
+        "price": "List"
+      },
+      "transforms": {
+        "price": [
+          {
+            "op": "if",
+            "condition": {
+              "source": "Season",
+              "operator": "equals",
+              "value": "Summer"
+            },
+            "then": [
+              {
+                "op": "discount",
+                "value": 15
+              }
+            ],
+            "else": [
+              {
+                "op": "discount",
+                "value": 5
+              }
+            ]
+          },
+          {
+            "op": "round",
+            "value": 2
+          }
+        ]
+      },
+      "max_changes": 50,
+      "max_price_change": 35
+    },
+    "example": {
+      "Item": "DEMO-01",
+      "List": "33",
+      "Season": "Summer"
+    }
+  },
+  "psychological": {
+    "profile": {
+      "name": "Retail price with a .99 ending",
+      "mode": "prices",
+      "filename": "psychological.csv",
+      "mapping": {
+        "sku": "Item",
+        "price": "Retail"
+      },
+      "transforms": {
+        "price": [
+          {
+            "op": "ending_99"
+          }
+        ]
+      },
+      "max_changes": 50,
+      "max_price_change": 35
+    },
+    "example": {
+      "Item": "DEMO-01",
+      "Retail": "45.80"
+    }
+  },
+  "price-cents": {
+    "profile": {
+      "name": "Integer minor units to base currency",
+      "mode": "prices",
+      "filename": "price-cents.csv",
+      "mapping": {
+        "sku": "Item",
+        "price": "Cents"
+      },
+      "transforms": {
+        "price": [
+          {
+            "op": "multiply",
+            "value": 0.01
+          },
+          {
+            "op": "round",
+            "value": 2
+          }
+        ]
+      },
+      "max_changes": 50,
+      "max_price_change": 35
+    },
+    "example": {
+      "Item": "DEMO-01",
+      "Cents": "3250"
+    }
+  },
+  "ean-price": {
+    "profile": {
+      "name": "EAN attribute price lookup",
+      "mode": "prices",
+      "filename": "ean-price.csv",
+      "mapping": {
+        "sku": "Item",
+        "price": "Retail"
+      },
+      "transforms": {
+        "price": []
+      },
+      "max_changes": 50,
+      "max_price_change": 35,
+      "identifier": "ean"
+    },
+    "example": {
+      "Item": "4006381333931",
+      "Retail": "25"
+    }
+  },
+  "gtin-price": {
+    "profile": {
+      "name": "GTIN attribute price lookup",
+      "mode": "prices",
+      "filename": "gtin-price.csv",
+      "mapping": {
+        "sku": "Item",
+        "price": "PublicPrice"
+      },
+      "transforms": {
+        "price": []
+      },
+      "max_changes": 50,
+      "max_price_change": 35,
+      "identifier": "gtin"
+    },
+    "example": {
+      "Item": "04006381333931",
+      "PublicPrice": "19"
+    }
+  },
+  "warehouse": {
+    "profile": {
+      "name": "Physical warehouse quantities",
+      "mode": "stock",
+      "filename": "warehouse.csv",
+      "mapping": {
+        "sku": "Item",
+        "qty": "Available"
+      },
+      "transforms": {
+        "qty": []
+      },
+      "max_changes": 50
+    },
+    "example": {
+      "Item": "DEMO-01",
+      "Available": "42"
+    }
+  },
+  "reserve": {
+    "profile": {
+      "name": "Retain three safety units",
+      "mode": "stock",
+      "filename": "reserve.csv",
+      "mapping": {
+        "sku": "Item",
+        "qty": "OnHand"
+      },
+      "transforms": {
+        "qty": [
+          {
+            "op": "buffer",
+            "value": 3
+          }
+        ]
+      },
+      "max_changes": 50
+    },
+    "example": {
+      "Item": "DEMO-01",
+      "OnHand": "10"
+    }
+  },
+  "backorder": {
+    "profile": {
+      "name": "Separate physical and available states",
+      "mode": "stock",
+      "filename": "backorder.csv",
+      "mapping": {
+        "sku": "Item",
+        "qty": "Physical",
+        "is_in_stock": "Sellable"
+      },
+      "transforms": {
+        "qty": []
+      },
+      "max_changes": 50
+    },
+    "example": {
+      "Item": "DEMO-01",
+      "Physical": "15",
+      "Sellable": "0"
+    }
+  },
+  "multi-source": {
+    "profile": {
+      "name": "Source per warehouse row",
+      "mode": "stock",
+      "filename": "multi-source.csv",
+      "mapping": {
+        "sku": "Item",
+        "qty": "Quantity",
+        "source_code": "Warehouse"
+      },
+      "transforms": {
+        "qty": []
+      },
+      "max_changes": 50
+    },
+    "example": {
+      "Item": "DEMO-01",
+      "Quantity": "8",
+      "Warehouse": "default"
+    }
+  },
+  "stock-cap": {
+    "profile": {
+      "name": "Limit published availability",
+      "mode": "stock",
+      "filename": "stock-cap.csv",
+      "mapping": {
+        "sku": "Item",
+        "qty": "Free"
+      },
+      "transforms": {
+        "qty": [
+          {
+            "op": "ceiling",
+            "value": 50
+          }
+        ]
+      },
+      "max_changes": 50
+    },
+    "example": {
+      "Item": "DEMO-01",
+      "Free": "240"
+    }
+  },
+  "cases": {
+    "profile": {
+      "name": "Convert inventory cases to units",
+      "mode": "stock",
+      "filename": "cases.csv",
+      "mapping": {
+        "sku": "Item",
+        "qty": "Cases"
+      },
+      "transforms": {
+        "qty": [
+          {
+            "op": "calculate",
+            "operator": "multiply",
+            "source": "PackSize"
+          }
+        ]
+      },
+      "max_changes": 50
+    },
+    "example": {
+      "Item": "DEMO-01",
+      "Cases": "5",
+      "PackSize": "12"
+    }
+  },
+  "net-quantity": {
+    "profile": {
+      "name": "Exclude supplier commitments",
+      "mode": "stock",
+      "filename": "net-quantity.csv",
+      "mapping": {
+        "sku": "Item",
+        "qty": "Total"
+      },
+      "transforms": {
+        "qty": [
+          {
+            "op": "calculate",
+            "operator": "subtract",
+            "source": "Reserved"
+          },
+          {
+            "op": "floor",
+            "value": 0
+          }
+        ]
+      },
+      "max_changes": 50
+    },
+    "example": {
+      "Item": "DEMO-01",
+      "Total": "80",
+      "Reserved": "12"
+    }
+  },
+  "versioned": {
+    "profile": {
+      "name": "Versioned inventory snapshot",
+      "mode": "stock",
+      "filename": "versioned.csv",
+      "mapping": {
+        "sku": "Item",
+        "qty": "Stock"
+      },
+      "transforms": {
+        "qty": []
+      },
+      "max_changes": 50,
+      "version_column": "Sequence"
+    },
+    "example": {
+      "Item": "DEMO-01",
+      "Stock": "18",
+      "Sequence": "101"
+    }
+  },
+  "stock-status": {
+    "profile": {
+      "name": "Map supplier availability bands",
+      "mode": "stock",
+      "filename": "stock-status.csv",
+      "mapping": {
+        "sku": "Item",
+        "qty": "Band"
+      },
+      "transforms": {
+        "qty": [
+          {
+            "op": "lookup",
+            "value": {
+              "Low": "2",
+              "Medium": "12",
+              "High": "35",
+              "None": "0"
+            }
+          }
+        ]
+      },
+      "max_changes": 50
+    },
+    "example": {
+      "Item": "DEMO-01",
+      "Band": "Low"
+    }
+  },
+  "quality-hold": {
+    "profile": {
+      "name": "Hide stock under quality review",
+      "mode": "stock",
+      "filename": "quality-hold.csv",
+      "mapping": {
+        "sku": "Item",
+        "qty": "Ready"
+      },
+      "transforms": {
+        "qty": [
+          {
+            "op": "if",
+            "condition": {
+              "source": "QC",
+              "operator": "equals",
+              "value": "Hold"
+            },
+            "then": [
+              {
+                "op": "constant",
+                "value": "0"
+              }
+            ],
+            "else": []
+          }
+        ]
+      },
+      "max_changes": 50
+    },
+    "example": {
+      "Item": "DEMO-01",
+      "Ready": "24",
+      "QC": "Hold"
+    }
+  },
+  "mpn-stock": {
+    "profile": {
+      "name": "Manufacturer number stock lookup",
+      "mode": "stock",
+      "filename": "mpn-stock.csv",
+      "mapping": {
+        "sku": "Item",
+        "qty": "Stock"
+      },
+      "transforms": {
+        "qty": []
+      },
+      "max_changes": 50,
+      "identifier": "mpn"
+    },
+    "example": {
+      "Item": "DEMO-01",
+      "Stock": "6"
+    }
+  },
+  "fresh-stock": {
+    "profile": {
+      "name": "Reject inventory over an hour old",
+      "mode": "stock",
+      "filename": "fresh-stock.csv",
+      "mapping": {
+        "sku": "Item",
+        "qty": "Balance"
+      },
+      "transforms": {
+        "qty": []
+      },
+      "max_changes": 50,
+      "max_age_minutes": 60
+    },
+    "example": {
+      "Item": "DEMO-01",
+      "Balance": "10"
+    }
+  },
+  "title": {
+    "profile": {
+      "name": "Normalize product titles",
+      "mode": "update",
+      "filename": "title.csv",
+      "mapping": {
+        "sku": "Item",
+        "name": "Title"
+      },
+      "transforms": {
+        "name": [
+          {
+            "op": "trim"
+          }
+        ]
+      },
+      "max_changes": 50
+    },
+    "example": {
+      "Item": "DEMO-01",
+      "Title": "  Travel flask  "
+    }
+  },
+  "combined-title": {
+    "profile": {
+      "name": "Join brand and model into a title",
+      "mode": "update",
+      "filename": "combined-title.csv",
+      "mapping": {
+        "sku": "Item",
+        "name": "Brand"
+      },
+      "transforms": {
+        "name": [
+          {
+            "op": "combine",
+            "separator": " ",
+            "sources": [
+              "Model"
+            ]
+          }
+        ]
+      },
+      "max_changes": 50
+    },
+    "example": {
+      "Item": "DEMO-01",
+      "Brand": "North",
+      "Model": "Travel"
+    }
+  },
+  "copy": {
+    "profile": {
+      "name": "Full and short descriptions",
+      "mode": "update",
+      "filename": "copy.csv",
+      "mapping": {
+        "sku": "Item",
+        "description": "Details",
+        "short_description": "Summary"
+      },
+      "transforms": {},
+      "max_changes": 50
+    },
+    "example": {
+      "Item": "DEMO-01",
+      "Details": "Recycled glass bottle.",
+      "Summary": "Portable bottle."
+    }
+  },
+  "split-title": {
+    "profile": {
+      "name": "Split product title and short description",
+      "mode": "update",
+      "filename": "split-title.csv",
+      "mapping": {
+        "sku": "Item",
+        "name": "Text",
+        "short_description": "Text"
+      },
+      "transforms": {
+        "name": [
+          {
+            "op": "split",
+            "separator": "|",
+            "index": 0
+          }
+        ],
+        "short_description": [
+          {
+            "op": "split",
+            "separator": "|",
+            "index": 1
+          }
+        ]
+      },
+      "max_changes": 50
+    },
+    "example": {
+      "Item": "DEMO-01",
+      "Text": "Lamp|Compact reading lamp"
+    }
+  },
+  "mass": {
+    "profile": {
+      "name": "Convert grams to kilograms",
+      "mode": "update",
+      "filename": "mass.csv",
+      "mapping": {
+        "sku": "Item",
+        "weight": "Grams"
+      },
+      "transforms": {
+        "weight": [
+          {
+            "op": "multiply",
+            "value": 0.001
+          }
+        ]
+      },
+      "max_changes": 50
+    },
+    "example": {
+      "Item": "DEMO-01",
+      "Grams": "750"
+    }
+  },
+  "visibility-hold": {
+    "profile": {
+      "name": "Map discontinued product status",
+      "mode": "update",
+      "filename": "visibility-hold.csv",
+      "mapping": {
+        "sku": "Item",
+        "status": "State"
+      },
+      "transforms": {
+        "status": [
+          {
+            "op": "lookup",
+            "value": {
+              "Active": "1",
+              "Retired": "2"
+            }
+          }
+        ]
+      },
+      "max_changes": 50
+    },
+    "example": {
+      "Item": "DEMO-01",
+      "State": "Active"
+    }
+  },
+  "new-simple": {
+    "profile": {
+      "name": "New simple products with inventory",
+      "mode": "upsert",
+      "filename": "new-simple.csv",
+      "mapping": {
+        "sku": "Item",
+        "name": "Title",
+        "price": "Price",
+        "weight": "Mass",
+        "qty": "Stock"
+      },
+      "transforms": {},
+      "max_changes": 50
+    },
+    "example": {
+      "Item": "DEMO-01",
+      "Title": "Travel flask",
+      "Price": "29.95",
+      "Mass": "0.5",
+      "Stock": "20"
+    }
+  },
+  "category-path": {
+    "profile": {
+      "name": "Create a category path for a product",
+      "mode": "catalog",
+      "filename": "category-path.csv",
+      "mapping": {
+        "sku": "Item",
+        "categories": "Path",
+        "create_categories": "Create"
+      },
+      "transforms": {},
+      "max_changes": 50
+    },
+    "example": {
+      "Item": "DEMO-01",
+      "Path": "Default Category/Travel/Bottles",
+      "Create": "1"
+    }
+  },
+  "metadata": {
+    "profile": {
+      "name": "SEO title and description",
+      "mode": "catalog",
+      "filename": "metadata.csv",
+      "mapping": {
+        "sku": "Item",
+        "meta_title": "Title",
+        "meta_description": "Summary"
+      },
+      "transforms": {},
+      "max_changes": 50
+    },
+    "example": {
+      "Item": "DEMO-01",
+      "Title": "Travel mug",
+      "Summary": "Ceramic mug for travel."
+    }
+  },
+  "url-key": {
+    "profile": {
+      "name": "Review product URL changes",
+      "mode": "catalog",
+      "filename": "url-key.csv",
+      "mapping": {
+        "sku": "Item",
+        "url_key": "Slug",
+        "save_rewrites_history": "Redirect"
+      },
+      "transforms": {},
+      "max_changes": 50
+    },
+    "example": {
+      "Item": "DEMO-01",
+      "Slug": "portable-flask",
+      "Redirect": "1"
+    }
+  },
+  "localized": {
+    "profile": {
+      "name": "Store view copy",
+      "mode": "update",
+      "filename": "localized.csv",
+      "mapping": {
+        "sku": "Item",
+        "name": "LocalTitle"
+      },
+      "transforms": {},
+      "max_changes": 50,
+      "store_id": 1
+    },
+    "example": {
+      "Item": "DEMO-01",
+      "LocalTitle": "Café profile"
+    }
+  },
+  "cross-sells": {
+    "profile": {
+      "name": "Cross-sell assignment",
+      "mode": "catalog",
+      "filename": "cross-sells.csv",
+      "mapping": {
+        "sku": "Item",
+        "crosssell_skus": "Accessories"
+      },
+      "transforms": {},
+      "max_changes": 50
+    },
+    "example": {
+      "Item": "DEMO-01",
+      "Accessories": "DEMO-02"
+    }
+  },
+  "cash-rounding": {
+    "profile": {
+      "name": "Swiss cash rounding for hardware",
+      "mode": "prices",
+      "filename": "cash-rounding.csv",
+      "mapping": {"sku": "SKU", "price": "ListCHF"},
+      "max_price_change": 20,
+      "max_changes": 250,
+      "transforms": {"price": [{"op": "multiply", "value": 20}, {"op": "round", "value": 0}, {"op": "multiply", "value": 0.05}, {"op": "round", "value": 2}]}
+    },
+    "example": {
+      "SKU": "DRV-120",
+      "ListCHF": "27.58"
+    }
+  },
+  "carrier-surcharge": {
+    "profile": {
+      "name": "Freight bands for oversized pet supplies",
+      "mode": "prices",
+      "filename": "carrier-surcharge.csv",
+      "mapping": {"sku": "SKU", "price": "DistributorNet"},
+      "max_price_change": 20,
+      "max_changes": 250,
+      "transforms": {"price": [{"op": "if", "condition": {"source": "LengthCm", "operator": "greater_than", "value": "100"}, "then": [{"op": "add", "value": 12.5}], "else": [{"op": "add", "value": 4}]}, {"op": "margin", "value": 25}, {"op": "round", "value": 2}]}
+    },
+    "example": {
+      "SKU": "KENNEL-XL",
+      "DistributorNet": "89.00",
+      "LengthCm": "118"
+    }
+  },
+  "commodity-bom-price": {
+    "profile": {
+      "name": "Metal cost and fabrication labor",
+      "mode": "prices",
+      "filename": "commodity-bom-price.csv",
+      "mapping": {"sku": "SKU", "price": "SteelPerKg"},
+      "max_price_change": 20,
+      "max_changes": 250,
+      "transforms": {"price": [{"op": "calculate", "operator": "multiply", "source": "ItemKg"}, {"op": "calculate", "operator": "add", "source": "Labor"}, {"op": "markup", "value": 38}, {"op": "round", "value": 2}]}
+    },
+    "example": {
+      "SKU": "BRACKET-316",
+      "SteelPerKg": "8.20",
+      "ItemKg": "1.25",
+      "Labor": "6.80"
+    }
+  },
+  "regional-map-floor": {
+    "profile": {
+      "name": "Honor the manufacturer advertised price floor",
+      "mode": "prices",
+      "filename": "regional-map-floor.csv",
+      "mapping": {"sku": "SKU", "price": "Street"},
+      "max_price_change": 20,
+      "max_changes": 250,
+      "transforms": {"price": [{"op": "calculate", "operator": "max", "source": "MAP"}]}
+    },
+    "example": {
+      "SKU": "LENS-85",
+      "Street": "369.00",
+      "MAP": "389.00"
+    }
+  },
+  "active-assortment-pricing": {
+    "profile": {
+      "name": "Import prices for approved shop assortments",
+      "mode": "prices",
+      "filename": "active-assortment-pricing.csv",
+      "mapping": {"sku": "SKU", "price": "SellPrice"},
+      "max_price_change": 20,
+      "max_changes": 250,
+      "filters": {"match": "all", "rules": [{"field": "Approval", "op": "eq", "value": "APPROVED"}, {"match": "any", "rules": [{"field": "Department", "op": "eq", "value": "Coffee"}, {"field": "Department", "op": "eq", "value": "Tea"}]}]}
+    },
+    "example": {
+      "SKU": "BREWER-01",
+      "SellPrice": "129.90",
+      "Department": "Coffee",
+      "Approval": "APPROVED"
+    }
+  },
+  "volume-break-list-price": {
+    "profile": {
+      "name": "Derive the display price of a wholesale pack",
+      "mode": "prices",
+      "filename": "volume-break-list-price.csv",
+      "mapping": {"sku": "SKU", "price": "PerSquareMeter"},
+      "max_price_change": 20,
+      "max_changes": 250,
+      "transforms": {"price": [{"op": "calculate", "operator": "multiply", "source": "PackArea"}, {"op": "round", "value": 2}]}
+    },
+    "example": {
+      "SKU": "TILE-PACK",
+      "PerSquareMeter": "18.50",
+      "PackArea": "2.16"
+    }
+  },
+  "national-price-cap": {
+    "profile": {
+      "name": "Limit replacement part prices to the published cap",
+      "mode": "prices",
+      "filename": "national-price-cap.csv",
+      "mapping": {"sku": "SKU", "price": "Calculated"},
+      "max_price_change": 20,
+      "max_changes": 250,
+      "transforms": {"price": [{"op": "calculate", "operator": "min", "source": "PublicCap"}]}
+    },
+    "example": {
+      "SKU": "GASKET-38",
+      "Calculated": "52.20",
+      "PublicCap": "49.99"
+    }
+  },
+  "eco-fee-inclusive": {
+    "profile": {
+      "name": "Include the recycling fee on appliance prices",
+      "mode": "prices",
+      "filename": "eco-fee-inclusive.csv",
+      "mapping": {"sku": "SKU", "price": "ShelfPrice"},
+      "max_price_change": 20,
+      "max_changes": 250,
+      "transforms": {"price": [{"op": "calculate", "operator": "add", "source": "RecyclingFee"}, {"op": "round", "value": 2}]}
+    },
+    "example": {
+      "SKU": "KETTLE-18",
+      "ShelfPrice": "42.50",
+      "RecyclingFee": "1.25"
+    }
+  },
+  "multicurrency-price-table": {
+    "profile": {
+      "name": "Convert currency codes with an approved rate table",
+      "mode": "prices",
+      "filename": "multicurrency-price-table.csv",
+      "mapping": {"sku": "SKU", "price": "Quote"},
+      "max_price_change": 20,
+      "max_changes": 250,
+      "transforms": {"price": [{"op": "if", "condition": {"source": "Currency", "operator": "equals", "value": "CAD"}, "then": [{"op": "currency", "value": 0.68}], "else": [{"op": "currency", "value": 0.92}]}, {"op": "round", "value": 2}]}
+    },
+    "example": {
+      "SKU": "BLADE-40",
+      "Quote": "45.00",
+      "Currency": "CAD"
+    }
+  },
+  "multiplier-by-brand": {
+    "profile": {
+      "name": "Different margin targets for house brands",
+      "mode": "prices",
+      "filename": "multiplier-by-brand.csv",
+      "mapping": {"sku": "SKU", "price": "UnitCost"},
+      "max_price_change": 20,
+      "max_changes": 250,
+      "transforms": {"price": [{"op": "if", "condition": {"source": "BrandGroup", "operator": "equals", "value": "HOUSE"}, "then": [{"op": "margin", "value": 45}], "else": [{"op": "margin", "value": 28}]}, {"op": "round", "value": 2}]}
+    },
+    "example": {
+      "SKU": "SOAP-250",
+      "UnitCost": "4.30",
+      "BrandGroup": "HOUSE"
+    }
+  },
+  "port-fee-fallback": {
+    "profile": {
+      "name": "Substitute an approved amount when a port fee price is blank",
+      "mode": "prices",
+      "filename": "port-fee-fallback.csv",
+      "mapping": {"sku": "SKU", "price": "Quoted"},
+      "max_price_change": 20,
+      "max_changes": 250,
+      "transforms": {"price": [{"op": "default", "value": "38.50"}, {"op": "round", "value": 2}]}
+    },
+    "example": {
+      "SKU": "ANCHOR-06",
+      "Quoted": ""
+    }
+  },
+  "rebate-net-price": {
+    "profile": {
+      "name": "Subtract recorded rebate before applying margin",
+      "mode": "prices",
+      "filename": "rebate-net-price.csv",
+      "mapping": {"sku": "SKU", "price": "GrossCost"},
+      "max_price_change": 20,
+      "max_changes": 250,
+      "transforms": {"price": [{"op": "calculate", "operator": "subtract", "source": "Rebate"}, {"op": "margin", "value": 24}, {"op": "round", "value": 2}]}
+    },
+    "example": {
+      "SKU": "FILTER-90",
+      "GrossCost": "18.20",
+      "Rebate": "1.70"
+    }
+  },
+  "localized-thousands-price": {
+    "profile": {
+      "name": "Normalize Nordic price grouping and decimal commas",
+      "mode": "prices",
+      "filename": "localized-thousands-price.csv",
+      "mapping": {"sku": "SKU", "price": "Rekommenderat"},
+      "max_price_change": 20,
+      "max_changes": 250,
+      "encoding": "UTF-8",
+      "delimiter": "semicolon",
+      "transforms": {"price": [{"op": "decimal_comma"}]}
+    },
+    "example": {
+      "SKU": "DESK-OAK",
+      "Rekommenderat": "1 249,50"
+    }
+  },
+  "storewide-cents-safe": {
+    "profile": {
+      "name": "Convert whole cents from a tablet POS workbook",
+      "mode": "prices",
+      "filename": "storewide-cents-safe.xlsx",
+      "mapping": {"sku": "SKU", "price": "Cents"},
+      "max_price_change": 20,
+      "max_changes": 250,
+      "min_rows": 100,
+      "max_shrink": 10,
+      "transforms": {"price": [{"op": "multiply", "value": 0.01}, {"op": "round", "value": 2}]}
+    },
+    "example": {
+      "SKU": "BONNET-WAX",
+      "Cents": "2299"
+    }
+  },
+  "research-device-prices": {
+    "profile": {
+      "name": "Update lab equipment by Magento entity ID",
+      "mode": "prices",
+      "filename": "research-device-prices.csv",
+      "mapping": {"sku": "EntityID", "price": "ApprovedPrice"},
+      "max_price_change": 20,
+      "max_changes": 250,
+      "identifier": "entity_id"
+    },
+    "example": {
+      "EntityID": "19872",
+      "ApprovedPrice": "645.00"
+    }
+  },
+  "price-manual-overrides": {
+    "profile": {
+      "name": "Keep manually maintained theater ticket prices",
+      "mode": "prices",
+      "filename": "price-manual-overrides.csv",
+      "mapping": {"sku": "SKU", "price": "ImportRetail"},
+      "max_price_change": 20,
+      "max_changes": 250,
+      "preserve_edits": 1
+    },
+    "example": {
+      "SKU": "BALCONY-NIGHT",
+      "ImportRetail": "39.00"
+    }
+  },
+  "price-shadow-transition": {
+    "profile": {
+      "name": "Compare the replacement bookstore price integration",
+      "mode": "prices",
+      "filename": "price-shadow-transition.csv",
+      "mapping": {"sku": "SKU", "price": "ListRetail"},
+      "max_price_change": 20,
+      "max_changes": 250,
+      "shadow": 1,
+      "shadow_days": 14
+    },
+    "example": {
+      "SKU": "BOOK-PA-112",
+      "ListRetail": "26.00"
+    }
+  },
+  "price-quarantine-intake": {
+    "profile": {
+      "name": "Quarantine malformed hardware prices for later repair",
+      "mode": "prices",
+      "filename": "price-quarantine-intake.csv",
+      "mapping": {"sku": "SKU", "price": "NewPrice"},
+      "max_price_change": 20,
+      "max_changes": 250,
+      "skip_invalid": 1
+    },
+    "example": {
+      "SKU": "JOIST-24",
+      "NewPrice": "14.25"
+    }
+  },
+  "cycle-count-plus": {
+    "profile": {
+      "name": "Post signed cycle-count corrections for receiving",
+      "mode": "stock",
+      "filename": "cycle-count-plus.csv",
+      "mapping": {"sku": "SKU", "qty": "Adjustment"},
+      "max_zero_stock": 10,
+      "max_unavailable": 15,
+      "stock_operation": "adjust",
+      "version_column": "CountBatch",
+      "max_qty_change": 30,
+      "default_source": "receiving"
+    },
+    "example": {
+      "SKU": "NUT-M8",
+      "Adjustment": "+12",
+      "CountBatch": "505"
+    }
+  },
+  "damage-stock-adjustment": {
+    "profile": {
+      "name": "Deduct damaged cartons after inspection",
+      "mode": "stock",
+      "filename": "damage-stock-adjustment.csv",
+      "mapping": {"sku": "SKU", "qty": "WriteOff", "source_code": "Location", "expected_qty": "CountBefore"},
+      "max_zero_stock": 10,
+      "max_unavailable": 15,
+      "stock_operation": "adjust",
+      "version_column": "ClaimSequence",
+      "max_qty_change": 10
+    },
+    "example": {
+      "SKU": "GLASS-12",
+      "WriteOff": "-3",
+      "Location": "returns_inspection",
+      "CountBefore": "18",
+      "ClaimSequence": "812"
+    }
+  },
+  "returns-restock-verified": {
+    "profile": {
+      "name": "Restock approved returns with timestamp and pre-count",
+      "mode": "stock",
+      "filename": "returns-restock-verified.csv",
+      "mapping": {"sku": "SKU", "qty": "Units", "expected_qty": "PriorCount", "snapshot_at": "CountUTC"},
+      "max_zero_stock": 10,
+      "max_unavailable": 15,
+      "stock_operation": "adjust",
+      "version_column": "ReturnBatch",
+      "default_source": "returns",
+      "max_qty_change": 10
+    },
+    "example": {
+      "SKU": "MUG-SEA",
+      "Units": "+2",
+      "PriorCount": "6",
+      "CountUTC": "1767225600",
+      "ReturnBatch": "98001"
+    }
+  },
+  "physical-count-expected": {
+    "profile": {
+      "name": "Apply audited store quantities against a known before count",
+      "mode": "stock",
+      "filename": "physical-count-expected.csv",
+      "mapping": {"sku": "SKU", "qty": "NewBalance", "expected_qty": "BeforeBalance"},
+      "max_zero_stock": 10,
+      "max_unavailable": 15,
+      "default_source": "shop_north"
+    },
+    "example": {
+      "SKU": "JAR-900",
+      "NewBalance": "26",
+      "BeforeBalance": "29"
+    }
+  },
+  "stock-cold-chain-status": {
+    "profile": {
+      "name": "Keep quarantined frozen cases physically present",
+      "mode": "stock",
+      "filename": "stock-cold-chain-status.csv",
+      "mapping": {"sku": "SKU", "qty": "PhysicalCases", "is_in_stock": "Inspection"},
+      "max_zero_stock": 10,
+      "max_unavailable": 15,
+      "default_source": "freezer",
+      "transforms": {"is_in_stock": [{"op": "map", "value": {"CLEARED": "1", "HOLD": "0"}}]}
+    },
+    "example": {
+      "SKU": "BERRY-500",
+      "PhysicalCases": "128",
+      "Inspection": "HOLD"
+    }
+  },
+  "stock-lot-age-guard": {
+    "profile": {
+      "name": "Require a dated end-of-shift inventory count",
+      "mode": "stock",
+      "filename": "stock-lot-age-guard.csv",
+      "mapping": {"sku": "SKU", "qty": "ClosingUnits", "snapshot_at": "CountedAtUTC"},
+      "max_zero_stock": 10,
+      "max_unavailable": 15,
+      "version_column": "SnapshotSeq",
+      "default_source": "roastery"
+    },
+    "example": {
+      "SKU": "BEAN-MED",
+      "ClosingUnits": "52",
+      "CountedAtUTC": "1767312000",
+      "SnapshotSeq": "7005"
+    }
+  },
+  "stock-salable-forecast": {
+    "profile": {
+      "name": "Preview salable quantities across linked furniture sources",
+      "mode": "stock",
+      "filename": "stock-salable-forecast.csv",
+      "mapping": {"sku": "SKU", "qty": "WarehouseOnHand", "source_code": "SourceCode", "is_in_stock": "PickedReady"},
+      "max_zero_stock": 10,
+      "max_unavailable": 15,
+      "forecast": 1
+    },
+    "example": {
+      "SKU": "CHAIR-ASH",
+      "WarehouseOnHand": "18",
+      "SourceCode": "showroom",
+      "PickedReady": "1"
+    }
+  },
+  "inventory-backorder-default": {
+    "profile": {
+      "name": "Restore Magento default backorders for a catalog selection",
+      "mode": "stock",
+      "filename": "inventory-backorder-default.csv",
+      "mapping": {"sku": "SKU", "backorders": "Override"},
+      "max_zero_stock": 10,
+      "max_unavailable": 15
+    },
+    "example": {
+      "SKU": "FRAME-OAK",
+      "Override": "default"
+    }
+  },
+  "inventory-backorders-notify": {
+    "profile": {
+      "name": "Allow backorders with customer notification",
+      "mode": "stock",
+      "filename": "inventory-backorders-notify.csv",
+      "mapping": {"sku": "SKU", "backorders": "OrderMode"},
+      "max_zero_stock": 10,
+      "max_unavailable": 15,
+      "transforms": {"backorders": [{"op": "map", "value": {"block": "0", "allow": "1", "notify": "2"}}]}
+    },
+    "example": {
+      "SKU": "POTS-CHAR",
+      "OrderMode": "notify"
+    }
+  },
+  "inventory-threshold": {
+    "profile": {
+      "name": "Set a negative out-of-stock threshold for special orders",
+      "mode": "stock",
+      "filename": "inventory-threshold.csv",
+      "mapping": {"sku": "SKU", "min_qty": "BackorderThreshold", "backorders": "BackorderMode"},
+      "max_zero_stock": 10,
+      "max_unavailable": 15
+    },
+    "example": {
+      "SKU": "PART-BACKPLATE",
+      "BackorderThreshold": "-12",
+      "BackorderMode": "2"
+    }
+  },
+  "inventory-order-bounds": {
+    "profile": {
+      "name": "Set item-level purchase limits for a limited edition",
+      "mode": "stock",
+      "filename": "inventory-order-bounds.csv",
+      "mapping": {"sku": "SKU", "min_sale_qty": "MinPerOrder", "max_sale_qty": "MaxPerOrder"},
+      "max_zero_stock": 10,
+      "max_unavailable": 15
+    },
+    "example": {
+      "SKU": "PRINT-ED80",
+      "MinPerOrder": "1",
+      "MaxPerOrder": "2"
+    }
+  },
+  "inventory-carton-increments": {
+    "profile": {
+      "name": "Sell wholesale beverage units in multiples of six",
+      "mode": "stock",
+      "filename": "inventory-carton-increments.csv",
+      "mapping": {"sku": "SKU", "enable_qty_increments": "CaseMode", "qty_increments": "UnitsPerCase", "min_sale_qty": "MinBuy"},
+      "max_zero_stock": 10,
+      "max_unavailable": 15
+    },
+    "example": {
+      "SKU": "TONIC-200",
+      "CaseMode": "1",
+      "UnitsPerCase": "6",
+      "MinBuy": "6"
+    }
+  },
+  "inventory-loose-units": {
+    "profile": {
+      "name": "Turn off pack increments for loose plumbing fittings",
+      "mode": "stock",
+      "filename": "inventory-loose-units.csv",
+      "mapping": {"sku": "SKU", "enable_qty_increments": "SellLoose", "qty_increments": "PriorRule"},
+      "max_zero_stock": 10,
+      "max_unavailable": 15
+    },
+    "example": {
+      "SKU": "ELBOW-13",
+      "SellLoose": "0",
+      "PriorRule": "default"
+    }
+  },
+  "stock-location-translation": {
+    "profile": {
+      "name": "Translate distributor depot codes into MSI source codes",
+      "mode": "stock",
+      "filename": "stock-location-translation.csv",
+      "mapping": {"sku": "SKU", "qty": "FreeToShip", "source_code": "Depot"},
+      "max_zero_stock": 10,
+      "max_unavailable": 15,
+      "transforms": {"source_code": [{"op": "lookup", "value": {"ATL02": "atlanta", "SEA01": "seattle"}}]}
+    },
+    "example": {
+      "SKU": "BOLTS-M6",
+      "FreeToShip": "420",
+      "Depot": "ATL02"
+    }
+  },
+  "stock-ship-from-store-prefix": {
+    "profile": {
+      "name": "Normalize regional store warehouse IDs",
+      "mode": "stock",
+      "filename": "stock-ship-from-store-prefix.csv",
+      "mapping": {"sku": "SKU", "qty": "Physical", "source_code": "Location"},
+      "max_zero_stock": 10,
+      "max_unavailable": 15,
+      "transforms": {"source_code": [{"op": "lower"}, {"op": "prefix", "value": "store_"}]}
+    },
+    "example": {
+      "SKU": "BIKE-54",
+      "Physical": "4",
+      "Location": "WEST04"
+    }
+  },
+  "stock-yarn-cones": {
+    "profile": {
+      "name": "Convert partial textile cones to available kilograms",
+      "mode": "stock",
+      "filename": "stock-yarn-cones.csv",
+      "mapping": {"sku": "SKU", "qty": "Cones"},
+      "max_zero_stock": 10,
+      "max_unavailable": 15,
+      "default_source": "textile",
+      "transforms": {"qty": [{"op": "calculate", "operator": "multiply", "source": "KgPerCone"}, {"op": "round", "value": 3}]}
+    },
+    "example": {
+      "SKU": "YARN-LINEN",
+      "Cones": "4.5",
+      "KgPerCone": "2.25"
+    }
+  },
+  "catalog-replace-websites": {
+    "profile": {
+      "name": "Keep an existing restricted SKU on its retail website",
+      "mode": "catalog",
+      "filename": "catalog-replace-websites.csv",
+      "mapping": {}
+    },
+    "example": {
+      "sku": "FORKLIFT-KEY",
+      "product_websites": "retail",
+      "website_action": "replace"
+    }
+  },
+  "stock-bundle-material-limit": {
+    "profile": {
+      "name": "Publish the smaller of the two component capacities",
+      "mode": "stock",
+      "filename": "stock-bundle-material-limit.csv",
+      "mapping": {"sku": "SKU", "qty": "PrintedBags"},
+      "max_zero_stock": 10,
+      "max_unavailable": 15,
+      "default_source": "assembly",
+      "transforms": {"qty": [{"op": "calculate", "operator": "min", "source": "CardCapacity"}]}
+    },
+    "example": {
+      "SKU": "GIFT-BAG-KIT",
+      "PrintedBags": "60",
+      "CardCapacity": "45"
+    }
+  },
+  "stock-samples-exclusion": {
+    "profile": {
+      "name": "Exclude wholesale tester stock from a shared file",
+      "mode": "stock",
+      "filename": "stock-samples-exclusion.csv",
+      "mapping": {"sku": "SKU", "qty": "Sellable"},
+      "max_zero_stock": 10,
+      "max_unavailable": 15,
+      "filters": {"match": "all", "rules": [{"field": "Class", "op": "ne", "value": "TESTER"}]}
+    },
+    "example": {
+      "SKU": "SERUM-30",
+      "Sellable": "11",
+      "Class": "RETAIL"
+    }
+  },
+  "stock-floor-controls": {
+    "profile": {
+      "name": "Block unexpectedly small supplier files before stock writes",
+      "mode": "stock",
+      "filename": "stock-floor-controls.csv",
+      "mapping": {"sku": "SKU", "qty": "Free"},
+      "max_zero_stock": 10,
+      "max_unavailable": 15,
+      "min_rows": 350,
+      "max_shrink": 8,
+      "max_age_minutes": 90,
+      "max_changes": 400
+    },
+    "example": {
+      "SKU": "GLOVES-09",
+      "Free": "24"
+    }
+  },
+  "stock-replenishment-queue": {
+    "profile": {
+      "name": "Partition warehouse inventory with adaptive throttling",
+      "mode": "stock",
+      "filename": "stock-replenishment-queue.csv",
+      "mapping": {"sku": "SKU", "qty": "Released"},
+      "max_zero_stock": 10,
+      "max_unavailable": 15,
+      "workers": 4,
+      "adaptive": 1,
+      "batch_size": 1000,
+      "max_qty_change": 1500
+    },
+    "example": {
+      "SKU": "SCREW-BX100",
+      "Released": "320"
+    }
+  },
+  "stock-quarantine-independent": {
+    "profile": {
+      "name": "Quarantine individual marketplace mapping errors",
+      "mode": "stock",
+      "filename": "stock-quarantine-independent.csv",
+      "mapping": {"sku": "SKU", "qty": "OnHand"},
+      "max_zero_stock": 10,
+      "max_unavailable": 15,
+      "skip_invalid": 1,
+      "default_source": "marketplace"
+    },
+    "example": {
+      "SKU": "STOOL-SAGE",
+      "OnHand": "17"
+    }
+  },
+  "stock-scan-leading-zero": {
+    "profile": {
+      "name": "Find a product by its zero-padded UPC",
+      "mode": "stock",
+      "filename": "stock-scan-leading-zero.csv",
+      "mapping": {"sku": "SKU", "qty": "CycleCount"},
+      "max_zero_stock": 10,
+      "max_unavailable": 15,
+      "identifier": "upc"
+    },
+    "example": {
+      "SKU": "000123456785",
+      "CycleCount": "14"
+    }
+  },
+  "stock-entity-adjust": {
+    "profile": {
+      "name": "Adjust a warehouse cycle count by Magento entity ID",
+      "mode": "stock",
+      "filename": "stock-entity-adjust.csv",
+      "mapping": {"sku": "SKU", "qty": "Delta"},
+      "max_zero_stock": 10,
+      "max_unavailable": 15,
+      "identifier": "entity_id",
+      "stock_operation": "adjust",
+      "version_column": "LedgerVersion"
+    },
+    "example": {
+      "SKU": "21719",
+      "Delta": "+8",
+      "LedgerVersion": "1028"
+    }
+  },
+  "stock-dispatch-snapshot": {
+    "profile": {
+      "name": "Fetch a bin stock file from a configured HTTPS alias",
+      "mode": "stock",
+      "filename": "stock-dispatch-snapshot.csv",
+      "mapping": {"sku": "SKU", "qty": "Available"},
+      "max_zero_stock": 10,
+      "max_unavailable": 15,
+      "connection": "depot_https",
+      "default_source": "main_depot",
+      "max_age_minutes": 30
+    },
+    "example": {
+      "SKU": "LATCH-43",
+      "Available": "25"
+    }
+  },
+  "stock-zip-fulfillment": {
+    "profile": {
+      "name": "Read warehouse counts from a single-file ZIP delivery",
+      "mode": "stock",
+      "filename": "stock-zip-fulfillment.zip",
+      "mapping": {"sku": "SKU", "qty": "Count", "source_code": "Site"},
+      "max_zero_stock": 10,
+      "max_unavailable": 15,
+      "version_column": "BatchNo"
+    },
+    "example": {
+      "SKU": "PLATE-FL-01",
+      "Count": "66",
+      "Site": "east_hub",
+      "BatchNo": "9401"
+    }
+  },
+  "stock-erp-json": {
+    "profile": {
+      "name": "Map nested JSON warehouse inventory",
+      "mode": "stock",
+      "filename": "stock-erp-json.json",
+      "mapping": {"sku": "SKU", "qty": "inventory.available", "source_code": "inventory.location"},
+      "max_zero_stock": 10,
+      "max_unavailable": 15,
+      "record_path": "payload.items",
+      "connection": "erp_inventory"
+    },
+    "example": {
+      "SKU": "SENSOR-OUT",
+      "inventory.available": "42",
+      "inventory.location": "distribution"
+    }
+  },
+  "stock-spreadsheet": {
+    "profile": {
+      "name": "Read available quantities from a Google Sheets connection",
+      "mode": "stock",
+      "filename": "stock-spreadsheet.csv",
+      "mapping": {"sku": "SKU", "qty": "Unallocated"},
+      "max_zero_stock": 10,
+      "max_unavailable": 15,
+      "connection": "purchasing_sheet",
+      "default_source": "packing"
+    },
+    "example": {
+      "SKU": "MATCHA-100",
+      "Unallocated": "32"
+    }
+  },
+  "product-regional-copy": {
+    "profile": {
+      "name": "French storefront translations for kitchenware",
+      "mode": "update",
+      "filename": "product-regional-copy.csv",
+      "mapping": {"sku": "Item", "name": "Titre", "description": "Texte"},
+      "store_id": 2,
+      "delimiter": "semicolon",
+      "encoding": "UTF-8"
+    },
+    "example": {
+      "Item": "CUILLERE-BOIS",
+      "Titre": "Cuillère en bois",
+      "Texte": "Cuillère légère en bois de hêtre."
+    }
+  },
+  "product-spanish-detail": {
+    "profile": {
+      "name": "Spanish care information for outdoor seating",
+      "mode": "update",
+      "filename": "product-spanish-detail.csv",
+      "mapping": {"sku": "Item", "short_description": "Resumen"},
+      "store_id": 3,
+      "encoding": "UTF-8"
+    },
+    "example": {
+      "Item": "BENCH-TEAK",
+      "Resumen": "Banco de teca para exteriores. Lijar suavemente y aceitar cada temporada."
+    }
+  },
+  "product-german-short-copy": {
+    "profile": {
+      "name": "German accessory descriptions from a spreadsheet",
+      "mode": "update",
+      "filename": "product-german-short-copy.xlsx",
+      "mapping": {"sku": "Item", "description": "Beschreibung"},
+      "store_id": 4
+    },
+    "example": {
+      "Item": "PAD-SMALL",
+      "Beschreibung": "Filzunterlagen für empfindliche Oberflächen."
+    }
+  },
+  "product-japanese-title": {
+    "profile": {
+      "name": "Japanese storefront names from UTF-16 tab export",
+      "mode": "update",
+      "filename": "product-japanese-title.tsv",
+      "mapping": {"sku": "Item", "name": "商品名"},
+      "store_id": 5,
+      "delimiter": "tab",
+      "encoding": "UTF-16LE"
+    },
+    "example": {
+      "Item": "TEA-SET-08",
+      "\u5546\u54c1\u540d": "磁器の茶器セット"
+    }
+  },
+  "product-title-upc": {
+    "profile": {
+      "name": "Update display title by UPC without changing product SKU",
+      "mode": "update",
+      "filename": "product-title-upc.csv",
+      "mapping": {"sku": "Item", "name": "ProductTitle"},
+      "identifier": "upc"
+    },
+    "example": {
+      "Item": "001234567890",
+      "ProductTitle": "Graphite pencil, set of six"
+    }
+  },
+  "product-alt-part-text": {
+    "profile": {
+      "name": "Update service notes by manufacturer part number",
+      "mode": "update",
+      "filename": "product-alt-part-text.csv",
+      "mapping": {"sku": "Item", "short_description": "ServiceNote"},
+      "identifier": "manufacturer_part_number"
+    },
+    "example": {
+      "Item": "P-06738",
+      "ServiceNote": "Includes two mounting screws and the gasket."
+    }
+  },
+  "product-marketing-combined": {
+    "profile": {
+      "name": "Compose a spare-part name from fitting and model",
+      "mode": "update",
+      "filename": "product-marketing-combined.csv",
+      "mapping": {"sku": "Item", "name": "ProductFamily"},
+      "transforms": {"name": [{"op": "combine", "separator": " / ", "sources": ["Model", "Finish"]}]}
+    },
+    "example": {
+      "Item": "KIT-915",
+      "ProductFamily": "Washer pump",
+      "Model": "Series 90",
+      "Finish": "Brushed steel"
+    }
+  },
+  "product-fallback-title": {
+    "profile": {
+      "name": "Use the vendor tagline when short copy is blank",
+      "mode": "update",
+      "filename": "product-fallback-title.csv",
+      "mapping": {"sku": "Item", "short_description": "Summary"},
+      "transforms": {"short_description": [{"op": "if", "condition": {"source": "Summary", "operator": "blank"}, "then": [{"op": "combine", "separator": "", "include_current": false, "sources": ["VendorTagline"]}]}]}
+    },
+    "example": {
+      "Item": "CORD-H10",
+      "Summary": "",
+      "VendorTagline": "Ten-meter outdoor extension cord."
+    }
+  },
+  "product-canonical-sku": {
+    "profile": {
+      "name": "Remove a fixed external SKU prefix before updating",
+      "mode": "update",
+      "filename": "product-canonical-sku.csv",
+      "mapping": {"sku": "Item", "weight": "Kilograms"},
+      "transforms": {"sku": [{"op": "replace", "value": "", "find": "CAT-"}]}
+    },
+    "example": {
+      "Item": "CAT-WHISKER-10",
+      "Kilograms": "10.000"
+    }
+  },
+  "product-ounces-to-kg": {
+    "profile": {
+      "name": "Convert cosmetic package ounces to kilograms",
+      "mode": "update",
+      "filename": "product-ounces-to-kg.csv",
+      "mapping": {"sku": "Item", "weight": "PackageOz"},
+      "transforms": {"weight": [{"op": "multiply", "value": 0.02834952}, {"op": "round", "value": 4}]}
+    },
+    "example": {
+      "Item": "OIL-160",
+      "PackageOz": "5.64"
+    }
+  },
+  "catalog-config-retire-size": {
+    "profile": {
+      "name": "Unassign one discontinued size from an existing configurable parent",
+      "mode": "catalog",
+      "filename": "catalog-config-retire-size.csv",
+      "mapping": {}
+    },
+    "example": {
+      "sku": "SHELL-JACKET",
+      "configurable_children": "SHELL-XS",
+      "configurable_children_action": "unassign"
+    }
+  },
+  "product-filter-qualifying": {
+    "profile": {
+      "name": "Update apparel copy only when the season approval is signed",
+      "mode": "update",
+      "filename": "product-filter-qualifying.csv",
+      "mapping": {"sku": "Item", "description": "Copy"},
+      "filters": {"match": "all", "rules": [{"field": "EditorialApproval", "op": "eq", "value": "SIGNED"}]}
+    },
+    "example": {
+      "Item": "WIND-S",
+      "Copy": "Water-resistant jacket with a packable hood.",
+      "EditorialApproval": "SIGNED"
+    }
+  },
+  "product-empty-approval": {
+    "profile": {
+      "name": "Skip catalog descriptions still awaiting translation",
+      "mode": "update",
+      "filename": "product-empty-approval.csv",
+      "mapping": {"sku": "Item", "short_description": "CheckedText"},
+      "filters": {"match": "all", "rules": [{"field": "CheckedText", "op": "filled", "value": ""}]}
+    },
+    "example": {
+      "Item": "COFFEE-50",
+      "CheckedText": "Light roast with citrus notes."
+    }
+  },
+  "product-joined-descriptions": {
+    "profile": {
+      "name": "Join editorial short descriptions from a second profile",
+      "mode": "update",
+      "filename": "product-joined-descriptions.csv",
+      "mapping": {"sku": "Item", "description": "copy_Description"},
+      "join": {"profile_id": 42, "left": "EditorialID", "right": "ID", "prefix": "copy_", "required": 1}
+    },
+    "example": {
+      "Item": "LIGHT-GLASS",
+      "copy_Description": "Handblown glass pendant.",
+      "EditorialID": "EM-104"
+    }
+  },
+  "product-lifecycle-manifest": {
+    "profile": {
+      "name": "Guard a complete manufacturer catalog by row manifest",
+      "mode": "update",
+      "filename": "product-lifecycle-manifest.csv",
+      "mapping": {"sku": "Item", "name": "Title"},
+      "version_column": "DeliverySeq",
+      "manifest_column": "ManifestRows",
+      "max_disabled": 5
+    },
+    "example": {
+      "Item": "LUBRICANT-500",
+      "Title": "Food-safe lubricant 500 mL",
+      "DeliverySeq": "891",
+      "ManifestRows": "1"
+    }
+  },
+  "product-field-ownership": {
+    "profile": {
+      "name": "Preserve manually edited product copy on recurring update",
+      "mode": "update",
+      "filename": "product-field-ownership.csv",
+      "mapping": {"sku": "Item", "description": "SupplierDescription"},
+      "preserve_edits": 1
+    },
+    "example": {
+      "Item": "BOWL-CERAMIC",
+      "SupplierDescription": "Glazed stoneware bowl with a rounded foot."
+    }
+  },
+  "product-marketing-shadow": {
+    "profile": {
+      "name": "Compare translated marketing copy during a migration",
+      "mode": "update",
+      "filename": "product-marketing-shadow.csv",
+      "mapping": {"sku": "Item", "name": "Title"},
+      "shadow": 1,
+      "shadow_days": 21
+    },
+    "example": {
+      "Item": "CUSHION-LINEN",
+      "Title": "Linen cushion cover"
+    }
+  },
+  "product-text-quarantine": {
+    "profile": {
+      "name": "Isolate invalid promotional copy from valid updates",
+      "mode": "update",
+      "filename": "product-text-quarantine.csv",
+      "mapping": {"sku": "Item", "short_description": "Highlights"},
+      "skip_invalid": 1
+    },
+    "example": {
+      "Item": "TRAIL-SOCK-L",
+      "Highlights": "Merino blend with cushioned heels."
+    }
+  },
+  "product-source-with-copy": {
+    "profile": {
+      "name": "Refresh one warehouse quantity and product display name",
+      "mode": "update",
+      "filename": "product-source-with-copy.csv",
+      "mapping": {"sku": "Item", "name": "Title", "qty": "Quantity", "source_code": "Depot"}
+    },
+    "example": {
+      "Item": "WRENCH-HEX",
+      "Title": "Hex wrench kit, 9 pieces",
+      "Quantity": "34",
+      "Depot": "tools_hub"
+    }
+  },
+  "product-upsert-jewelry": {
+    "profile": {
+      "name": "Create handmade jewelry as disabled simple items",
+      "mode": "upsert",
+      "filename": "product-upsert-jewelry.csv",
+      "mapping": {"sku": "Item", "name": "Name", "price": "Retail", "weight": "Grams"},
+      "transforms": {"weight": [{"op": "multiply", "value": 0.001}, {"op": "round", "value": 4}]}
+    },
+    "example": {
+      "Item": "PENDANT-TURQ",
+      "Name": "Turquoise silver pendant",
+      "Retail": "92.50",
+      "Grams": "13.5"
+    }
+  },
+  "product-upsert-books": {
+    "profile": {
+      "name": "Create paperback books with leading-zero supplier IDs",
+      "mode": "upsert",
+      "filename": "product-upsert-books.csv",
+      "mapping": {"sku": "Item", "name": "Name", "price": "CoverPrice", "weight": "ShipKg"},
+      "transforms": {"sku": [{"op": "prefix", "value": "BOOK-"}]}
+    },
+    "example": {
+      "Item": "001475",
+      "Name": "Atlas of Coastal Plants",
+      "CoverPrice": "22.00",
+      "ShipKg": "0.41"
+    }
+  },
+  "product-upsert-ceramics": {
+    "profile": {
+      "name": "Create ceramic vessels with live quantities at one source",
+      "mode": "upsert",
+      "filename": "product-upsert-ceramics.csv",
+      "mapping": {"sku": "Item", "name": "Name", "price": "Retail", "weight": "Kg", "qty": "OnHand", "is_in_stock": "Approved"},
+      "default_source": "studio",
+      "max_changes": 25
+    },
+    "example": {
+      "Item": "POT-SPECKLED",
+      "Name": "Speckled stoneware flowerpot",
+      "Retail": "32.00",
+      "Kg": "0.9",
+      "OnHand": "8",
+      "Approved": "1"
+    }
+  },
+  "product-upsert-discontinued": {
+    "profile": {
+      "name": "Map an explicit supplier product lifecycle status",
+      "mode": "upsert",
+      "filename": "product-upsert-discontinued.csv",
+      "mapping": {"sku": "Item", "name": "Title", "price": "RRP", "weight": "Kg", "status": "ProductState"},
+      "max_disabled": 10,
+      "transforms": {"status": [{"op": "map", "value": {"LIVE": "1", "RETIRED": "2"}}]}
+    },
+    "example": {
+      "Item": "EXTENSION-04",
+      "Title": "Extension cord, 4 m",
+      "RRP": "14.55",
+      "Kg": "0.42",
+      "ProductState": "RETIRED"
+    }
+  },
+  "catalog-virtual-class": {
+    "profile": {
+      "name": "Create a virtual pottery class booking",
+      "mode": "catalog",
+      "filename": "catalog-virtual-class.csv",
+      "mapping": {}
+    },
+    "example": {
+      "sku": "POTTERY-INTRO",
+      "product_type": "virtual",
+      "name": "Introduction to wheel throwing",
+      "price": "69.00",
+      "visibility": "4"
+    }
+  },
+  "catalog-download-guide": {
+    "profile": {
+      "name": "Attach a downloadable bicycle service guide",
+      "mode": "catalog",
+      "filename": "catalog-download-guide.csv",
+      "mapping": {}
+    },
+    "example": {
+      "sku": "BIKE-SERVICE-PDF",
+      "product_type": "downloadable",
+      "name": "Bicycle service guide",
+      "price": "14.95",
+      "downloadable_links": "[{\"title\":\"Service guide\",\"url\":\"https://downloads.example.com/bicycle-service.pdf\",\"downloads\":2}]"
+    }
+  },
+  "catalog-download-sample": {
+    "profile": {
+      "name": "Add a sample chapter to an existing digital book",
+      "mode": "catalog",
+      "filename": "catalog-download-sample.csv",
+      "mapping": {}
+    },
+    "example": {
+      "sku": "BREAD-EBOOK",
+      "downloadable_samples": "title=Preview chapter,url=https://downloads.example.com/bread-preview.pdf"
+    }
+  },
+  "catalog-grouped-tableware": {
+    "profile": {
+      "name": "Group four existing tableware products",
+      "mode": "catalog",
+      "filename": "catalog-grouped-tableware.csv",
+      "mapping": {}
+    },
+    "example": {
+      "sku": "TABLEWARE-GROUP",
+      "product_type": "grouped",
+      "name": "Everyday tableware set",
+      "associated_skus": "PLATE-L=2,PLATE-S=2,BOWL-C=1,MUG-T=2"
+    }
+  },
+  "catalog-fixed-travel-bundle": {
+    "profile": {
+      "name": "Create a fixed-price travel bundle from matching products",
+      "mode": "catalog",
+      "filename": "catalog-fixed-travel-bundle.csv",
+      "mapping": {},
+      "group_related": 1
+    },
+    "example": {
+      "sku": "TRAVEL-BUNDLE",
+      "product_type": "bundle",
+      "name": "Travel sleep bundle",
+      "price": "54.00",
+      "price_type": "1",
+      "bundle_values": "name=Travel Pillow,type=select,required=1,sku=NECK-PILLOW,default_qty=1,default=1|name=Eye Mask,type=select,required=1,sku=MASK-BLK,default_qty=1,default=1"
+    }
+  },
+  "catalog-choice-tea-bundle": {
+    "profile": {
+      "name": "Offer a choice of loose-leaf teas in a dynamic bundle",
+      "mode": "catalog",
+      "filename": "catalog-choice-tea-bundle.csv",
+      "mapping": {}
+    },
+    "example": {
+      "sku": "TEA-SET-CHOICE",
+      "product_type": "bundle",
+      "name": "Tea sampler",
+      "price_type": "0",
+      "bundle_values": "[{\"name\":\"Tea\",\"type\":\"radio\",\"required\":1,\"sku\":\"TEA-JASMINE\",\"default_qty\":1,\"default\":1},{\"name\":\"Tea\",\"type\":\"radio\",\"required\":1,\"sku\":\"TEA-ASSAM\",\"default_qty\":1,\"default\":0}]"
+    }
+  },
+  "catalog-config-existing-sizes": {
+    "profile": {
+      "name": "Build a configurable shell jacket from existing sizes",
+      "mode": "catalog",
+      "filename": "catalog-config-existing-sizes.csv",
+      "mapping": {},
+      "group_related": 1
+    },
+    "example": {
+      "sku": "SHELL-JACKET",
+      "product_type": "configurable",
+      "name": "Shell jacket",
+      "configurable_attributes": "kit_size",
+      "configurable_variations": "sku=SHELL-S,kit_size=Small|sku=SHELL-M,kit_size=Medium",
+      "configurable_variation_labels": "kit_size=Jacket size"
+    }
+  },
+  "catalog-generated-wood-finishes": {
+    "profile": {
+      "name": "Generate child SKUs for desk finish and width choices",
+      "mode": "catalog",
+      "filename": "catalog-generated-wood-finishes.csv",
+      "mapping": {},
+      "group_related": 1
+    },
+    "example": {
+      "sku": "DESK-STUDIO",
+      "product_type": "configurable",
+      "name": "Studio desk",
+      "attribute_set_code": "Studio Desks",
+      "create_attribute_set": "1",
+      "attribute_definitions": "[{\"code\":\"desk_finish\",\"label\":\"Desk finish\",\"type\":\"select\",\"options\":[\"Oak\",\"Walnut\"]},{\"code\":\"desk_width\",\"label\":\"Desk width\",\"type\":\"select\",\"options\":[\"120 cm\",\"160 cm\"]}]",
+      "configurable_attributes": "desk_finish,desk_width",
+      "generate_variations": "{\"sku_pattern\":\"{parent}-{desk_finish}-{desk_width}\",\"defaults\":{\"price\":\"299.00\",\"weight\":\"18.5\"},\"variants\":[{\"attributes\":{\"desk_finish\":\"Oak\",\"desk_width\":\"120 cm\"}},{\"attributes\":{\"desk_finish\":\"Walnut\",\"desk_width\":\"160 cm\"},\"fields\":{\"price\":\"389.00\",\"weight\":\"23.0\"}}]}"
+    }
+  },
+  "catalog-generated-headphone-colors": {
+    "profile": {
+      "name": "Generate explicit SKU color variants for headphones",
+      "mode": "catalog",
+      "filename": "catalog-generated-headphone-colors.json",
+      "mapping": {},
+      "group_related": 1
+    },
+    "example": {
+      "sku": "HEADPHONES-OPEN",
+      "product_type": "configurable",
+      "name": "Open-back headphones",
+      "attribute_set_code": "Audio",
+      "configurable_attributes": "finish_color",
+      "generate_variations": "{\"defaults\":{\"price\":\"149.00\",\"weight\":\"0.42\",\"qty\":\"7\",\"source_code\":\"audio_hub\"},\"variants\":[{\"sku\":\"HEADPHONES-BLK\",\"attributes\":{\"finish_color\":\"Black\"}},{\"sku\":\"HEADPHONES-TAN\",\"attributes\":{\"finish_color\":\"Tan\"}}]}"
+    }
+  },
+  "catalog-engraving-option": {
+    "profile": {
+      "name": "Offer optional engraved initials on a pocket knife",
+      "mode": "catalog",
+      "filename": "catalog-engraving-option.csv",
+      "mapping": {}
+    },
+    "example": {
+      "sku": "KNIFE-WALNUT",
+      "custom_options": "[{\"title\":\"Engraved initials\",\"type\":\"field\",\"max_characters\":10,\"price\":6,\"price_type\":\"fixed\"}]"
+    }
+  },
+  "catalog-gift-wrap-option": {
+    "profile": {
+      "name": "Offer several gift wrapping choices",
+      "mode": "catalog",
+      "filename": "catalog-gift-wrap-option.csv",
+      "mapping": {}
+    },
+    "example": {
+      "sku": "CANDLE-GIFT",
+      "custom_options": "[{\"title\":\"Gift wrap\",\"type\":\"drop_down\",\"values\":[{\"title\":\"Kraft\",\"price\":2.5},{\"title\":\"Linen\",\"price\":4}]}]"
+    }
+  },
+  "catalog-booking-date-option": {
+    "profile": {
+      "name": "Require a class date for a workshop reservation",
+      "mode": "catalog",
+      "filename": "catalog-booking-date-option.csv",
+      "mapping": {}
+    },
+    "example": {
+      "sku": "GLASS-CLASS",
+      "custom_options": "[{\"title\":\"Preferred class date\",\"type\":\"date\",\"required\":1}]"
+    }
+  },
+  "catalog-new-material-attributes": {
+    "profile": {
+      "name": "Create material and finish attributes for studio tiles",
+      "mode": "catalog",
+      "filename": "catalog-new-material-attributes.csv",
+      "mapping": {}
+    },
+    "example": {
+      "sku": "TILE-RUST",
+      "name": "Rust glaze square tile",
+      "price": "6.80",
+      "weight": "0.40",
+      "attribute_set_code": "Studio Tile",
+      "create_attribute_set": "1",
+      "attribute_definitions": "[{\"code\":\"tile_material\",\"label\":\"Tile material\",\"type\":\"select\",\"options\":[\"Stoneware\",\"Porcelain\"]},{\"code\":\"tile_finish\",\"label\":\"Finish\",\"type\":\"multiselect\",\"options\":[\"Glazed\",\"Textured\"]}]",
+      "tile_material": "Stoneware",
+      "tile_finish": "Glazed|Textured"
+    }
+  },
+  "catalog-specification-values": {
+    "profile": {
+      "name": "Add measurements and manufacturer identifiers to a part",
+      "mode": "catalog",
+      "filename": "catalog-specification-values.csv",
+      "mapping": {}
+    },
+    "example": {
+      "sku": "PUMP-MINI",
+      "additional_attributes": "manufacturer_part_number=MP-020,flow_rate=3.2 L/min,voltage_rating=12 V"
+    }
+  },
+  "catalog-shared-websites": {
+    "profile": {
+      "name": "Assign a case to both storefront websites",
+      "mode": "catalog",
+      "filename": "catalog-shared-websites.csv",
+      "mapping": {}
+    },
+    "example": {
+      "sku": "CASE-RG-92",
+      "product_websites": "retail,wholesale",
+      "name": "Rigid instrument case",
+      "price": "119.00",
+      "weight": "2.8"
+    }
+  },
+  "catalog-spanish-seo": {
+    "profile": {
+      "name": "Set SEO copy in the Spanish store view",
+      "mode": "catalog",
+      "filename": "catalog-spanish-seo.csv",
+      "mapping": {},
+      "store_id": 3,
+      "seo_check": 1
+    },
+    "example": {
+      "sku": "HAT-WOOL",
+      "store_view_code": "es",
+      "name": "Gorro de lana",
+      "meta_title": "Gorro de lana merino",
+      "meta_description": "Gorro ligero de lana para caminatas en invierno."
+    }
+  },
+  "catalog-clear-store-override": {
+    "profile": {
+      "name": "Clear store-view text overrides and inherit defaults",
+      "mode": "catalog",
+      "filename": "catalog-clear-store-override.csv",
+      "mapping": {},
+      "store_id": 2,
+      "seo_check": 1
+    },
+    "example": {
+      "sku": "LAMP-COPPER",
+      "store_view_code": "fr",
+      "clear_fields": "short_description,meta_description"
+    }
+  },
+  "catalog-sanitized-care-page": {
+    "profile": {
+      "name": "Publish formatted ceramic care instructions",
+      "mode": "catalog",
+      "filename": "catalog-sanitized-care-page.csv",
+      "mapping": {},
+      "html": 1
+    },
+    "example": {
+      "sku": "DISH-OVAL",
+      "description": "<p>Wash before first use.</p><ul><li>Dishwasher safe</li><li>Avoid sudden temperature changes</li></ul>"
+    }
+  },
+  "catalog-main-images": {
+    "profile": {
+      "name": "Set staged main, small and thumbnail image roles",
+      "mode": "catalog",
+      "filename": "catalog-main-images.csv",
+      "mapping": {}
+    },
+    "example": {
+      "sku": "CHAIR-NORDIC",
+      "base_image": "chairs/nordic-front.jpg",
+      "base_image_label": "Nordic chair from the front",
+      "small_image": "chairs/nordic-front.jpg",
+      "thumbnail_image": "chairs/nordic-thumb.png",
+      "thumbnail_image_label": "Nordic chair detail"
+    }
+  },
+  "catalog-fabric-swatch": {
+    "profile": {
+      "name": "Set a separate upholstery swatch and main image",
+      "mode": "catalog",
+      "filename": "catalog-fabric-swatch.csv",
+      "mapping": {}
+    },
+    "example": {
+      "sku": "CHAIR-ROYAL",
+      "swatch_image": "swatches/royal-blue.jpg",
+      "base_image": "chairs/royal-side.jpg",
+      "base_image_label": "Blue velvet chair"
+    }
+  },
+  "catalog-gallery-detail": {
+    "profile": {
+      "name": "Add product detail photography and hide a scale reference",
+      "mode": "catalog",
+      "filename": "catalog-gallery-detail.csv",
+      "mapping": {}
+    },
+    "example": {
+      "sku": "MILL-BRASS",
+      "additional_images": "mills/burr-detail.png,mills/scale-reference.png",
+      "additional_image_labels": "Stainless steel burr,Mill next to a ruler",
+      "hide_from_product_page": "mills/scale-reference.png"
+    }
+  },
+  "catalog-remote-brand-media": {
+    "profile": {
+      "name": "Retrieve authorized manufacturer product photographs",
+      "mode": "catalog",
+      "filename": "catalog-remote-brand-media.csv",
+      "mapping": {},
+      "media_connection": "supplier_media"
+    },
+    "example": {
+      "sku": "SPEAKER-V1",
+      "base_image": "https://assets.example.com/catalog/speaker-front.jpg",
+      "base_image_label": "Speaker front"
+    }
+  },
+  "catalog-fixed-b2b-tier": {
+    "profile": {
+      "name": "Set two wholesale price breaks for a restaurant supply SKU",
+      "mode": "catalog",
+      "filename": "catalog-fixed-b2b-tier.csv",
+      "mapping": {}
+    },
+    "example": {
+      "sku": "TRAY-ALU",
+      "tier_prices": "[{\"website\":\"all\",\"group\":\"Wholesale\",\"qty\":12,\"price\":8.25,\"type\":\"fixed\"},{\"website\":\"all\",\"group\":\"Wholesale\",\"qty\":48,\"price\":6.9,\"type\":\"fixed\"}]"
+    }
+  },
+  "catalog-discount-bundle-tier": {
+    "profile": {
+      "name": "Apply a volume discount to an existing dynamic bundle",
+      "mode": "catalog",
+      "filename": "catalog-discount-bundle-tier.csv",
+      "mapping": {}
+    },
+    "example": {
+      "sku": "BREAKFAST-KIT",
+      "tier_price_website": "all",
+      "tier_price_customer_group": "ALL GROUPS",
+      "tier_price_qty": "5",
+      "tier_price": "10",
+      "tier_price_value_type": "discount"
+    }
+  },
+  "catalog-limited-special-price": {
+    "profile": {
+      "name": "Set a date-limited seasonal promotion",
+      "mode": "catalog",
+      "filename": "catalog-limited-special-price.csv",
+      "mapping": {},
+      "max_price_change": 25
+    },
+    "example": {
+      "sku": "PICNIC-BASKET",
+      "special_price": "39.95",
+      "special_from_date": "2027-05-01",
+      "special_to_date": "2027-05-31"
+    }
+  },
+  "catalog-related-position": {
+    "profile": {
+      "name": "Place kettles and filters in a specific related product order",
+      "mode": "catalog",
+      "filename": "catalog-related-position.csv",
+      "mapping": {}
+    },
+    "example": {
+      "sku": "POUR-OVER",
+      "related_skus": "KETTLE-600,FILTER-100",
+      "related_position": "1,2"
+    }
+  },
+  "catalog-upsell-position": {
+    "profile": {
+      "name": "Recommend larger capacity products in a ranked order",
+      "mode": "catalog",
+      "filename": "catalog-upsell-position.csv",
+      "mapping": {}
+    },
+    "example": {
+      "sku": "FREEZER-80",
+      "upsell_skus": "FREEZER-120,FREEZER-180",
+      "upsell_position": "5,10"
+    }
+  },
+  "catalog-composite-identity": {
+    "profile": {
+      "name": "Update replacement filter data by brand and manufacturer number",
+      "mode": "catalog",
+      "filename": "catalog-composite-identity.json",
+      "mapping": {},
+      "identifier": "manufacturer_code+manufacturer_part_number"
+    },
+    "example": {
+      "sku": "FILTER-202",
+      "manufacturer_code": "MTR",
+      "manufacturer_part_number": "8844-1",
+      "weight": "0.17"
+    }
+  },
+  "catalog-external-key-create": {
+    "profile": {
+      "name": "Create or update lubricants by a stable supplier identifier",
+      "mode": "catalog",
+      "filename": "catalog-external-key-create.json",
+      "mapping": {},
+      "identifier": "supplier_item_key",
+      "identity_create": 1
+    },
+    "example": {
+      "sku": "LUBE-FOOD-500",
+      "supplier_item_key": "IND-58100",
+      "name": "Food-safe lubricant, 500 mL",
+      "product_type": "simple",
+      "price": "18.50",
+      "weight": "0.52"
+    }
+  },
+  "catalog-fragile-new-set": {
+    "profile": {
+      "name": "Create a default-derived attribute set for fragile goods",
+      "mode": "catalog",
+      "filename": "catalog-fragile-new-set.csv",
+      "mapping": {}
+    },
+    "example": {
+      "sku": "GLASS-VASE-09",
+      "attribute_set_code": "Fragile Homeware",
+      "create_attribute_set": "1",
+      "name": "Nine-inch blown glass vase",
+      "price": "64.00",
+      "weight": "1.5"
+    }
+  },
+  "catalog-tax-class": {
+    "profile": {
+      "name": "Classify a digital service using an existing Magento tax class",
+      "mode": "catalog",
+      "filename": "catalog-tax-class.csv",
+      "mapping": {}
+    },
+    "example": {
+      "sku": "REMOTE-CONSULT",
+      "product_type": "virtual",
+      "name": "Remote setup consultation",
+      "price": "120.00",
+      "tax_class_id": "Taxable Goods"
+    }
+  },
+  "catalog-remove-season-category": {
+    "profile": {
+      "name": "Unassign an expired seasonal category from a garden SKU",
+      "mode": "catalog",
+      "filename": "catalog-remove-season-category.csv",
+      "mapping": {}
+    },
+    "example": {
+      "sku": "TROWEL-26",
+      "categories": "Garden/Spring Collection",
+      "category_action": "unassign"
+    }
+  },
+  "supplier-full-barcode": {
+    "profile": {
+      "name": "Complete foodservice availability by barcode",
+      "mode": "supplier",
+      "filename": "supplier-full-barcode.csv",
+      "mapping": {"ean": "GTIN", "cost": "PurchaseNet", "qty": "FreeCases", "lead_days": "TransitDays", "version": "BatchNo"},
+      "policy_id": 1,
+      "supplier": "foodservice",
+      "default_source": "supplier_inventory",
+      "max_changes": 150,
+      "max_zero_stock": 5
+    },
+    "example": {
+      "GTIN": "0400638133393",
+      "PurchaseNet": "11.40",
+      "FreeCases": "106",
+      "TransitDays": "3",
+      "BatchNo": "121"
+    }
+  },
+  "supplier-full-vendor-sku": {
+    "profile": {
+      "name": "Complete industrial offer file by supplier part",
+      "mode": "supplier",
+      "filename": "supplier-full-vendor-sku.csv",
+      "mapping": {"supplier_sku": "Article", "cost": "NetWholesale", "qty": "Available", "lead_days": "LeadDays", "version": "Sequence"},
+      "policy_id": 1,
+      "supplier": "industrial",
+      "default_source": "supplier_inventory",
+      "max_changes": 150,
+      "max_zero_stock": 5
+    },
+    "example": {
+      "Article": "BUSHING-25-10",
+      "NetWholesale": "3.20",
+      "Available": "350",
+      "LeadDays": "5",
+      "Sequence": "225"
+    }
+  },
+  "supplier-dual-identity": {
+    "profile": {
+      "name": "Verify distributor stock by EAN, supplier SKU and Magento SKU",
+      "mode": "supplier",
+      "filename": "supplier-dual-identity.csv",
+      "mapping": {"sku": "MagentoSKU", "supplier_sku": "SupplierSKU", "ean": "EAN", "cost": "UnitCost", "qty": "Stock", "lead_days": "Lead", "version": "Delivery"},
+      "policy_id": 1,
+      "supplier": "garden",
+      "default_source": "supplier_inventory",
+      "max_changes": 150,
+      "max_zero_stock": 5
+    },
+    "example": {
+      "MagentoSKU": "PRUNER-01",
+      "SupplierSKU": "GP-88",
+      "EAN": "4006381333931",
+      "UnitCost": "8.40",
+      "Stock": "17",
+      "Lead": "2",
+      "Delivery": "1143"
+    }
+  },
+  "supplier-full-euro": {
+    "profile": {
+      "name": "Normalize a regional supplier decimal format",
+      "mode": "supplier",
+      "filename": "supplier-full-euro.csv",
+      "mapping": {"supplier_sku": "Artikel", "cost": "Netto", "qty": "Bestand", "lead_days": "Laufzeit", "version": "Version"},
+      "policy_id": 1,
+      "supplier": "industrial_eu",
+      "default_source": "supplier_inventory",
+      "max_changes": 150,
+      "max_zero_stock": 5,
+      "delimiter": "semicolon",
+      "transforms": {"cost": [{"op": "decimal_comma"}]}
+    },
+    "example": {
+      "Artikel": "DICHTUNG-19",
+      "Netto": "12,50",
+      "Bestand": "58",
+      "Laufzeit": "3",
+      "Version": "178"
+    }
+  },
+  "supplier-full-utc": {
+    "profile": {
+      "name": "Import timestamped frozen inventory via a saved connection",
+      "mode": "supplier",
+      "filename": "supplier-full-utc.csv",
+      "mapping": {"supplier_sku": "Part", "cost": "CaseCost", "qty": "CaseCount", "lead_days": "Days", "version": "DeliveredAt"},
+      "policy_id": 1,
+      "supplier": "cold_chain",
+      "default_source": "supplier_inventory",
+      "max_changes": 150,
+      "max_zero_stock": 5,
+      "connection": "cold_chain_https"
+    },
+    "example": {
+      "Part": "COOL-PACK-1L",
+      "CaseCost": "6.12",
+      "CaseCount": "125",
+      "Days": "1",
+      "DeliveredAt": "1767225600"
+    }
+  },
+  "supplier-incremental-opening": {
+    "profile": {
+      "name": "Seed the first incremental inventory delivery",
+      "mode": "supplier",
+      "filename": "supplier-incremental-opening.csv",
+      "mapping": {"supplier_sku": "Part", "cost": "Net", "qty": "Stock", "lead_days": "Lead", "version": "Sequence", "base_version": "Previous", "operation": "Action"},
+      "policy_id": 1,
+      "supplier": "fasteners",
+      "default_source": "supplier_inventory",
+      "max_changes": 150,
+      "max_zero_stock": 5
+    },
+    "example": {
+      "Part": "SCREW-M8-16",
+      "Net": "0.84",
+      "Stock": "550",
+      "Lead": "2",
+      "Sequence": "1",
+      "Previous": "0",
+      "Action": "upsert"
+    }
+  },
+  "supplier-incremental-replenishment": {
+    "profile": {
+      "name": "Apply a versioned incremental replenishment by EAN",
+      "mode": "supplier",
+      "filename": "supplier-incremental-replenishment.csv",
+      "mapping": {"ean": "EAN", "cost": "UnitCost", "qty": "Available", "lead_days": "LeadDays", "version": "Seq", "base_version": "BaseSeq", "operation": "Action"},
+      "policy_id": 1,
+      "supplier": "healthcare",
+      "default_source": "supplier_inventory",
+      "max_changes": 150,
+      "max_zero_stock": 5
+    },
+    "example": {
+      "EAN": "96385074",
+      "UnitCost": "6.20",
+      "Available": "17",
+      "LeadDays": "1",
+      "Seq": "81",
+      "BaseSeq": "80",
+      "Action": "upsert"
+    }
+  },
+  "supplier-incremental-withdraw": {
+    "profile": {
+      "name": "Withdraw an unavailable part without touching other offers",
+      "mode": "supplier",
+      "filename": "supplier-incremental-withdraw.csv",
+      "mapping": {"supplier_sku": "VendorPart", "cost": "NetCost", "qty": "Quantity", "lead_days": "LeadDays", "version": "Sequence", "base_version": "Prior", "operation": "Event"},
+      "policy_id": 1,
+      "supplier": "appliance_parts",
+      "default_source": "supplier_inventory",
+      "max_changes": 150,
+      "max_zero_stock": 5
+    },
+    "example": {
+      "VendorPart": "THERMOSTAT-9",
+      "NetCost": "",
+      "Quantity": "0",
+      "LeadDays": "",
+      "Sequence": "67",
+      "Prior": "66",
+      "Event": "withdraw"
+    }
+  },
+  "supplier-incremental-event-translation": {
+    "profile": {
+      "name": "Translate warehouse event names into supplier operations",
+      "mode": "supplier",
+      "filename": "supplier-incremental-event-translation.csv",
+      "mapping": {"supplier_sku": "VendorID", "cost": "Cost", "qty": "Available", "lead_days": "SLA", "version": "Batch", "base_version": "PreviousBatch", "operation": "Event"},
+      "policy_id": 1,
+      "supplier": "commercial_spares",
+      "default_source": "supplier_inventory",
+      "max_changes": 150,
+      "max_zero_stock": 5,
+      "transforms": {"operation": [{"op": "map", "value": {"REPLENISHED": "upsert", "DISCONTINUED": "withdraw"}}]}
+    },
+    "example": {
+      "VendorID": "P-23838",
+      "Cost": "11.70",
+      "Available": "10",
+      "SLA": "3",
+      "Batch": "908",
+      "PreviousBatch": "907",
+      "Event": "REPLENISHED"
+    }
+  },
+  "supplier-incremental-utc": {
+    "profile": {
+      "name": "Ingest timestamped incremental API changes with explicit predecessor",
+      "mode": "supplier",
+      "filename": "supplier-incremental-utc.json",
+      "mapping": {"supplier_sku": "part.id", "cost": "commerce.cost", "qty": "commerce.available", "lead_days": "commerce.lead_days", "version": "revision.at", "base_version": "revision.previous", "operation": "change"},
+      "policy_id": 1,
+      "supplier": "electronics",
+      "default_source": "supplier_inventory",
+      "max_changes": 150,
+      "max_zero_stock": 5,
+      "connection": "electronics_changes"
+    },
+    "example": {
+      "part.id": "CAP-470UF",
+      "commerce.cost": "0.30",
+      "commerce.available": "1400",
+      "commerce.lead_days": "1",
+      "revision.at": "1767225660",
+      "revision.previous": "1767225600",
+      "change": "upsert"
+    }
+  },
+  "supplier-source-routed-offers": {
+    "profile": {
+      "name": "Deliver supplier offers for SKUs assigned to policy source routes",
+      "mode": "supplier",
+      "filename": "supplier-source-routed-offers.csv",
+      "mapping": {"sku": "MagentoSKU", "supplier_sku": "PartnerID", "cost": "CostEach", "qty": "ReadyUnits", "lead_days": "Transit", "version": "Batch"},
+      "policy_id": 1,
+      "supplier": "regional_furniture",
+      "default_source": "supplier_inventory",
+      "max_changes": 150,
+      "max_zero_stock": 5
+    },
+    "example": {
+      "MagentoSKU": "SIDEBOARD-ASH",
+      "PartnerID": "SB-101-ASH",
+      "CostEach": "212.40",
+      "ReadyUnits": "6",
+      "Transit": "4",
+      "Batch": "57"
+    }
+  }
+}

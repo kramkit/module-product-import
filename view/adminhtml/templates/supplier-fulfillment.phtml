@@ -1,0 +1,255 @@
+<?php
+/** @var \Magento\Backend\Block\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$data = $block->getData('overview');
+if (!$data) {
+    return;
+}
+$index = $escaper->escapeUrl($block->getUrl('kkimport/fulfillment/index'));
+$save = $escaper->escapeUrl($block->getUrl('kkimport/fulfillment/save'));
+$formKey = $block->getBlockHtml('formkey');
+$website = $data['website'];
+$supplier = $data['supplier'];
+$route = $data['channel'];
+?>
+<form method="get" action="<?= $index ?>">
+    <label><?= $escaper->escapeHtml(__('Website')) ?>
+        <select name="website" class="admin__control-select">
+            <?php foreach ($data['websites'] as $site): ?>
+                <option value="<?= (int)$site->getId() ?>" <?= (int)$site->getId() === $website ? 'selected' : '' ?>>
+                    <?= $escaper->escapeHtml($site->getName()) ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+    </label>
+    <label><?= $escaper->escapeHtml(__('Supplier code')) ?>
+        <input name="supplier" class="admin__control-text" maxlength="64" value="<?= $escaper->escapeHtmlAttr($supplier) ?>">
+    </label>
+    <button type="submit"><?= $escaper->escapeHtml(__('View')) ?></button>
+</form>
+
+<?php if ($data['sources'] ?? []): ?>
+    <h2><?= $escaper->escapeHtml(__('Supply and Inventory')) ?></h2>
+    <div class="admin__data-grid-wrap">
+        <table class="data-grid">
+            <thead><tr>
+                <?php foreach ([__('Supplier'), __('Sourcing Policy'), __('Warehouses'), __('Latest Offer File (UTC)'),
+                    __('Expired Offers'), __('Import History')] as $column): ?>
+                    <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml($column) ?></th>
+                <?php endforeach; ?>
+            </tr></thead>
+            <tbody>
+            <?php foreach ($data['sources'] as $source): ?>
+                <tr>
+                    <td><a href="<?= $escaper->escapeUrl($block->getUrl('kkimport/fulfillment/index',
+                        ['website' => $website, 'supplier' => $source['supplier']])) ?>"><?= $escaper->escapeHtml($source['supplier']) ?></a></td>
+                    <td><a href="<?= $escaper->escapeUrl($block->getUrl('kkimport/manage/desk',
+                        ['section' => 'sourcing', 'policy_id' => $source['policy_id']])) ?>"><?= $escaper->escapeHtml($source['policy_name']) ?></a></td>
+                    <td><?= $escaper->escapeHtml(implode(', ', $source['source_codes'])) ?></td>
+                    <td><?= $escaper->escapeHtml($source['last_received_at'] ?? __('No delivery')) ?>
+                        (<?= $escaper->escapeHtml($source['status']) ?>)</td>
+                    <td><?= (int)$source['stale_offer_count'] ?> / <?= (int)$source['offer_count'] ?></td>
+                    <td>
+                        <?php foreach ($source['profiles'] as $profile): ?>
+                            <a href="<?= $escaper->escapeUrl($block->getUrl('kkimport/manage/history',
+                                ['profile_id' => $profile['id']])) ?>"><?= $escaper->escapeHtml($profile['name']) ?></a><br>
+                        <?php endforeach; ?>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+<?php endif; ?>
+
+<?php if ($supplier !== ''): ?>
+    <h2><?= $escaper->escapeHtml(__('Delivery settings for %1', $supplier)) ?></h2>
+    <form method="post" action="<?= $save ?>">
+        <?= /* @noEscape */ $formKey ?>
+        <input type="hidden" name="website" value="<?= (int)$website ?>">
+        <input type="hidden" name="supplier" value="<?= $escaper->escapeHtmlAttr($supplier) ?>">
+        <p><label><?= $escaper->escapeHtml(__('Purchase delivery')) ?>
+            <select name="channel" class="admin__control-select">
+                <?php foreach (['manual' => __('Manual outbox'), 'api' => __('HTTPS API'), 'sftp' => __('SFTP'), 'email' => __('Email')] as $key => $label): ?>
+                    <option value="<?= $escaper->escapeHtmlAttr($key) ?>" <?= ($route['channel'] ?? 'manual') === $key ? 'selected' : '' ?>>
+                        <?= $escaper->escapeHtml($label) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </label></p>
+        <p><label><?= $escaper->escapeHtml(__('Delivery connection alias or supplier email')) ?>
+            <input name="destination" class="admin__control-text" maxlength="254"
+                   value="<?= $escaper->escapeHtmlAttr($route['destination'] ?? '') ?>">
+        </label></p>
+        <p><label><?= $escaper->escapeHtml(__('Callback credential connection alias')) ?>
+            <input name="callback" class="admin__control-text" maxlength="64"
+                   value="<?= $escaper->escapeHtmlAttr($route['callback'] ?? '') ?>">
+        </label></p>
+        <p><label><input type="checkbox" name="inbox_enabled" value="1" <?= !empty($route['inbox_enabled']) ? 'checked' : '' ?>>
+            <?= $escaper->escapeHtml(__('Process private inbox automatically')) ?>
+        </label></p>
+        <button class="action-primary" name="operation" value="channel"><?= $escaper->escapeHtml(__('Save delivery settings')) ?></button>
+    </form>
+<?php endif; ?>
+
+<?php if ($data['deliveries']): ?>
+    <h2><?= $escaper->escapeHtml(__('Delivery reconciliation')) ?></h2>
+    <?php foreach ($data['deliveries'] as $delivery): ?>
+        <form method="post" action="<?= $save ?>">
+            <?= /* @noEscape */ $formKey ?>
+            <input type="hidden" name="website" value="<?= (int)$website ?>">
+            <input type="hidden" name="supplier" value="<?= $escaper->escapeHtmlAttr($delivery['supplier_code']) ?>">
+            <input type="hidden" name="reference" value="<?= $escaper->escapeHtmlAttr($delivery['reference']) ?>">
+            <p><?= $escaper->escapeHtml(__('%1 · %2 · %3 · %4 attempt(s) · %5 UTC',
+                $delivery['reference'], $delivery['supplier_code'], $delivery['state'], $delivery['attempts'], $delivery['attempted_at'])) ?></p>
+            <p><label><?= $escaper->escapeHtml(__('Verified supplier outcome')) ?>
+                <select name="decision" class="admin__control-select" required>
+                    <option value=""><?= $escaper->escapeHtml(__('Choose outcome')) ?></option>
+                    <option value="received"><?= $escaper->escapeHtml(__('Supplier confirmed receipt')) ?></option>
+                    <option value="retry"><?= $escaper->escapeHtml(__('Supplier confirmed absence · retry original')) ?></option>
+                    <?php if ($delivery['kind'] === 'purchase'): ?>
+                        <option value="void"><?= $escaper->escapeHtml(__('Supplier confirmed absence · void unshippable order')) ?></option>
+                    <?php endif; ?>
+                </select>
+            </label>
+            <label><?= $escaper->escapeHtml(__('Evidence reference')) ?>
+                <input name="evidence" class="admin__control-text" required maxlength="128">
+            </label>
+            <button name="operation" value="delivery"><?= $escaper->escapeHtml(__('Record decision')) ?></button></p>
+        </form>
+    <?php endforeach; ?>
+<?php endif; ?>
+
+<h2><?= $escaper->escapeHtml(__('Recent purchase orders')) ?></h2>
+<?php if (!$data['purchases']): ?>
+    <p><?= $escaper->escapeHtml(__('No purchase orders match the selection.')) ?></p>
+<?php else: ?>
+    <table class="data-grid">
+        <thead><tr>
+            <th scope="col"><?= $escaper->escapeHtml(__('Purchase reference')) ?></th>
+            <th scope="col"><?= $escaper->escapeHtml(__('Supplier')) ?></th>
+            <th scope="col"><?= $escaper->escapeHtml(__('Status')) ?></th>
+            <th scope="col"><?= $escaper->escapeHtml(__('Documents and access')) ?></th>
+        </tr></thead>
+        <tbody>
+        <?php foreach ($data['purchases'] as $purchase): ?>
+            <tr>
+                <td><?= $escaper->escapeHtml($purchase['reference']) ?></td>
+                <td><?= $escaper->escapeHtml($purchase['supplier_code']) ?></td>
+                <td><?= $escaper->escapeHtml($purchase['status']) ?></td>
+                <td>
+                    <?php if ($purchase['status'] === 'sent'): ?>
+                        <a href="<?= $escaper->escapeUrl($block->getUrl('kkimport/fulfillment/document', [
+                            'website' => $website, 'supplier' => $purchase['supplier_code'], 'reference' => $purchase['reference'],
+                        ])) ?>"><?= $escaper->escapeHtml(__('Purchase PDF')) ?></a>
+                        <form method="post" action="<?= $save ?>">
+                            <?= /* @noEscape */ $formKey ?>
+                            <input type="hidden" name="website" value="<?= (int)$website ?>">
+                            <input type="hidden" name="supplier" value="<?= $escaper->escapeHtmlAttr($purchase['supplier_code']) ?>">
+                            <input type="hidden" name="reference" value="<?= $escaper->escapeHtmlAttr($purchase['reference']) ?>">
+                            <label><?= $escaper->escapeHtml(__('Access days')) ?>
+                                <input name="days" type="number" min="1" max="30" value="7" class="admin__control-text">
+                            </label>
+                            <button name="operation" value="grant"><?= $escaper->escapeHtml(__('Issue or replace access code')) ?></button>
+                            <button name="operation" value="revoke"><?= $escaper->escapeHtml(__('Revoke access')) ?></button>
+                        </form>
+                    <?php endif; ?>
+                </td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+<?php endif; ?>
+
+<?php if ($data['sources'] ?? []): ?>
+    <h2><?= $escaper->escapeHtml(__('Supply and Inventory')) ?></h2>
+    <div class="admin__data-grid-wrap">
+        <table class="data-grid">
+            <thead><tr>
+                <?php foreach ([__('Supplier'), __('Sourcing Policy'), __('Warehouses'), __('Latest Offer File (UTC)'),
+                    __('Expired Offers'), __('Import History')] as $column): ?>
+                    <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml($column) ?></th>
+                <?php endforeach; ?>
+            </tr></thead>
+            <tbody>
+            <?php foreach ($data['sources'] as $source): ?>
+                <tr>
+                    <td><a href="<?= $escaper->escapeUrl($block->getUrl('kkimport/fulfillment/index',
+                        ['website' => $website, 'supplier' => $source['supplier']])) ?>"><?= $escaper->escapeHtml($source['supplier']) ?></a></td>
+                    <td><a href="<?= $escaper->escapeUrl($block->getUrl('kkimport/manage/desk',
+                        ['section' => 'sourcing', 'policy_id' => $source['policy_id']])) ?>"><?= $escaper->escapeHtml($source['policy_name']) ?></a></td>
+                    <td><?= $escaper->escapeHtml(implode(', ', $source['source_codes'])) ?></td>
+                    <td><?= $escaper->escapeHtml($source['last_received_at'] ?? __('No delivery')) ?>
+                        (<?= $escaper->escapeHtml($source['status']) ?>)</td>
+                    <td><?= (int)$source['stale_offer_count'] ?> / <?= (int)$source['offer_count'] ?></td>
+                    <td>
+                        <?php foreach ($source['profiles'] as $profile): ?>
+                            <a href="<?= $escaper->escapeUrl($block->getUrl('kkimport/manage/history',
+                                ['profile_id' => $profile['id']])) ?>"><?= $escaper->escapeHtml($profile['name']) ?></a><br>
+                        <?php endforeach; ?>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+<?php endif; ?>
+
+<?php if ($supplier !== ''): ?>
+    <h2><?= $escaper->escapeHtml(__('Record cumulative actual amounts')) ?></h2>
+    <form method="post" action="<?= $save ?>">
+        <?= /* @noEscape */ $formKey ?>
+        <input type="hidden" name="website" value="<?= (int)$website ?>">
+        <input type="hidden" name="supplier" value="<?= $escaper->escapeHtmlAttr($supplier) ?>">
+        <?php foreach ([
+            'reference' => __('Purchase reference'), 'line_id' => __('Purchase line ID'),
+            'revenue' => __('Actual net revenue in base currency'), 'cost' => __('Actual supplier cost in base currency'),
+            'fees' => __('Additional costs in base currency'), 'evidence' => __('Settlement evidence reference'),
+        ] as $field => $label): ?>
+            <p><label><?= $escaper->escapeHtml($label) ?>
+                <input name="<?= $escaper->escapeHtmlAttr($field) ?>" class="admin__control-text" maxlength="128" required>
+            </label></p>
+        <?php endforeach; ?>
+        <button name="operation" value="settlement"><?= $escaper->escapeHtml(__('Record settlement')) ?></button>
+    </form>
+<?php endif; ?>
+
+<?php
+$tables = [
+    [__('Open supplier deadlines'), $data['deadlines'], [
+        'supplier_code' => __('Supplier'), 'reference' => __('Purchase'), 'line_id' => __('Line'),
+        'supplier_sku' => __('Supplier SKU'), 'open_qty' => __('Open quantity'), 'due_at' => __('Ship by (UTC)'),
+    ]],
+    [__('Supplier performance · 30 days'), $data['metrics']['performance'], [
+        'supplier_code' => __('Supplier'), 'shipped_qty' => __('Shipped'), 'rejected_qty' => __('Rejected'),
+        'overdue_open_qty' => __('Overdue'), 'rated_qty' => __('Rated quantity'), 'rating_percent' => __('Rating (%)'),
+    ]],
+    [__('Actual profit · 30 days'), $data['metrics']['actual'], [
+        'supplier_code' => __('Supplier'), 'currency' => __('Base currency'), 'settled_qty' => __('Settled quantity'),
+        'unsettled_qty' => __('Unsettled quantity'), 'actual_net_revenue' => __('Actual net revenue'),
+        'actual_supplier_cost' => __('Actual supplier cost'), 'actual_additional_cost' => __('Additional cost'),
+        'actual_profit' => __('Actual profit'),
+    ]],
+];
+?>
+<?php foreach ($tables as [$title, $rows, $columns]): ?>
+    <h2><?= $escaper->escapeHtml($title) ?></h2>
+    <?php if (!$rows): ?>
+        <p><?= $escaper->escapeHtml(__('No results in this website scope.')) ?></p>
+    <?php else: ?>
+        <table class="data-grid">
+            <thead><tr>
+                <?php foreach ($columns as $label): ?><th scope="col"><?= $escaper->escapeHtml($label) ?></th><?php endforeach; ?>
+            </tr></thead>
+            <tbody>
+                <?php foreach ($rows as $row): ?>
+                    <tr>
+                        <?php foreach ($columns as $key => $label): ?>
+                            <td><?= $escaper->escapeHtml((string)($row[$key] ?? '—')) ?></td>
+                        <?php endforeach; ?>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    <?php endif; ?>
+<?php endforeach; ?>

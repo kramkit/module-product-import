@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
+    <event name="kramkit_import_finished">
+        <observer name="kramkit_product_import_companions" instance="KramKit\ProductImport\Model\Integration\Completed"/>
+    </event>
+    <event name="sales_order_save_commit_after">
+        <observer name="kramkit_product_import_fulfillment" instance="KramKit\ProductImport\Model\Fulfillment\OrderObserver"/>
+        <observer name="kramkit_product_import_supplier_export" instance="KramKit\ProductImport\Model\Integration\OrderRoute"/>
+    </event>
+</config>

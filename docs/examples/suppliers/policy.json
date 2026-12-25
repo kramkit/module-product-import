@@ -1,0 +1,45 @@
+{
+  "name": "Filter supply",
+  "website_id": 1,
+  "source_code": "supplier_inventory",
+  "strategy": "lowest_cost",
+  "quantity_mode": "sum_distinct_pools",
+  "markup_percent": "15",
+  "minimum_margin_percent": "20",
+  "rounding_increment": "0.05",
+  "suppliers": [
+    {
+      "code": "central",
+      "priority": 10,
+      "pool": "distribution_center",
+      "buffer": "2",
+      "max_age_minutes": 180,
+      "max_lead_days": 4,
+      "version_clock": "sequence",
+      "crosswalk": [
+        {"supplier_sku": "A-001", "ean": "4006381333931", "sku": "FILTER-01"}
+      ]
+    },
+    {
+      "code": "partner",
+      "priority": 20,
+      "pool": "distribution_center",
+      "buffer": "1",
+      "max_age_minutes": 180,
+      "max_lead_days": 4,
+      "crosswalk": [
+        {"supplier_sku": "B-001", "ean": "4006381333931", "sku": "FILTER-01"}
+      ]
+    },
+    {
+      "code": "reserve",
+      "priority": 30,
+      "pool": "reserve_center",
+      "max_age_minutes": 180,
+      "max_lead_days": 4,
+      "crosswalk": [
+        {"supplier_sku": "C-001", "ean": "4006381333931", "sku": "FILTER-01"}
+      ]
+    }
+  ]
+}

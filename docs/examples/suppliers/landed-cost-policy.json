@@ -1,0 +1,45 @@
+{
+  "name": "US landed-cost sourcing",
+  "website_id": 1,
+  "source_code": "supplier_managed",
+  "strategy": "best_value",
+  "quantity_mode": "sum_distinct_pools",
+  "region": "US",
+  "auto_reevaluate": true,
+  "minimum_margin_percent": "20",
+  "markup_percent": "15",
+  "rounding_increment": "0.05",
+  "demand_lookback_days": 30,
+  "safety_stock_days": 2,
+  "cost_lookback_days": 60,
+  "history_weight_percent": "25",
+  "minimum_reliability_percent": "90",
+  "suppliers": [
+    {
+      "code": "central",
+      "pool": "regional_warehouse",
+      "regions": ["US"],
+      "currency": "EUR",
+      "exchange_rate": "1.15",
+      "unit_freight": "0.4",
+      "unit_handling": "0.2",
+      "order_freight": "5",
+      "minimum_qty": "5",
+      "reliability_percent": "97",
+      "max_age_minutes": 120,
+      "max_lead_days": 5,
+      "crosswalk": [{"supplier_sku": "C042", "sku": "DEMO-042"}]
+    },
+    {
+      "code": "reserve",
+      "regions": ["CA", "US"],
+      "currency": "USD",
+      "exchange_rate": "1",
+      "unit_handling": "0.15",
+      "reliability_percent": "94",
+      "max_age_minutes": 120,
+      "max_lead_days": 2,
+      "crosswalk": [{"supplier_sku": "R042", "sku": "DEMO-042"}]
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+# Companion modules
+
+Product Import works on its own. Each integration uses the installed companion's services when that module is enabled. Changes that trigger companions are already committed or have reached a terminal import result. Check the Magento warning log for connections that could not be processed, using the run, policy or order ID to find the affected record. The companion modules manage any queued work, downstream delivery and recovery.
+
+| Companion | Opt-in | Result |
+| --- | --- | --- |
+| Store Health | Enable Store Health and run a scan | Shows the latest apply, restore or scheduled write outcome for the current profile revision. Reports failures, partial writes, blocked or stale runs and schedules or workers more than ten minutes overdue. Store view imports appear in their own store view. Default-value imports appear in the global scope. |
+| AI Assistant | Open Assistant from a Product Import Admin page and use Search | Enter terms such as `mapping columns` or `stale import` for local guidance. Product Import view permission is required. The guidance uses general mapping and run-status rules without reading supplier data, merchant configuration, report contents or customer records. Search requires no model or provider. |
+| Product Feed | Set `feed_id` to the ID of one feed profile | Queues native feed generation after a completed write that applied records. A generation already queued satisfies the request. A conflicting task or busy profile is reported in the log. For a store view import, the feed must use that store view. For a default-value import, its active feed store view must belong to the import website. |
+| Webhooks | Set `webhook_id` to one enabled endpoint ID and select `product_import.completed` on that endpoint | Adds a single targeted event to the native encrypted delivery queue for each terminal apply, restore or scheduled run reported by Product Import. Endpoint subscriptions, store and website constraints, rules, transformations and delivery settings still apply. |
+| Order Export | Set `export_id` on the supplier import profile to an enabled order export profile that explicitly includes the intended store view | On an eligible committed order save, queues the one order through native Order Export. Each supported item must have an unexpired decision from the same website and sourcing policy, and all must have the same winning supplier. Exactly one matching supplier import profile must opt in. |
+| SEO Suite | Set `seo_check` to `1` | Runs the read-only native metadata audit after a completed import that applied records. For a store view import, it checks that view. For a default-value import, it checks active views on the import website. Magento's info log records the number of pages checked and affected for each store. Audit cost depends on store catalog size. |
+
+Use `0` to clear an optional ID or turn the post-import SEO audit off. In Admin, entering a feed, webhook or export ID requires the corresponding companion run or manage permission in addition to Product Import's permissions. Configure destinations and subscriptions in the companion modules. A CLI profile file is an operator-managed configuration.
+
+## ERP result event
+
+The standard Webhooks envelope supplies the event ID, delivery ID, topic, timestamp and store ID. The payload includes the import run ID as `entity_id`, the import `profile_id`, `website_id`, job `kind`, final `status` and the `total`, `applied` and `errors` counts. Payload IDs and counts are decimal strings. Use `entity_id` to correlate the result with the run report. The default-value scope has store ID `0`. Select a global endpoint for that scope and set its website filter if the endpoint is dedicated to one website. A store view endpoint accepts results from its own view only. A completed preview or undo plan has no ERP result. Applying an undo plan reports a restore result.
+
+## Supplier order routing
+
+Product Import records the route with each accepted supplier sourcing decision. Import the current snapshot after changing the sourcing policy or when a decision expires. A store view order can qualify during the first 24 hours after creation while in the New or Processing state. The current decision must identify one supplier for every visible item. Composite, mixed-supplier, missing, expired or ambiguous decisions skip routing. An opt-in controls export eligibility. It does not reserve quantities or allocate fulfillment.
+
+The receipt records the order ID and expiry so repeated saves cannot enqueue another supplier export during eligibility. Receipts expire after seven days. Product Import passes the selected order ID to Order Export. The export profile controls its mapped fields, filters, generation, delivery and any subsequent actions. Use a dedicated profile for each supplier and store scope.

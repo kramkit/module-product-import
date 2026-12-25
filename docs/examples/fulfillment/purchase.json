@@ -1,0 +1,17 @@
+{
+    "schema": 1,
+    "type": "purchase",
+    "message_ref": "kk-0123456789abcdef0123456789abcdef",
+    "purchase_ref": "kk-0123456789abcdef0123456789abcdef",
+    "supplier_code": "demo-supplier",
+    "currency": "USD",
+    "destination_country": "US",
+    "lines": [
+        {
+            "line_id": 17,
+            "supplier_sku": "DEMO-120",
+            "quantity": 3,
+            "estimated_unit_landed_cost": 7.25
+        }
+    ]
+}
