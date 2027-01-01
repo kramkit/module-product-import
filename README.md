@@ -1,5 +1,7 @@
 # KramKit Product Import & Stock Sync for Magento 2
 
+> [Guide](https://kramkit.com/extensions/product-import/#guide-4.0.0) · [Screenshots](https://kramkit.com/extensions/product-import/#extension-screenshots-title) · [Installation](https://kramkit.com/extensions/product-import/#installation) · [Check compatibility](https://kramkit.com/tools/compatibility/) · [Request a free assessment](https://kramkit.com/assessment/?service=install&module=product-import)
+
 **Version 4.0.0** · [MIT license](LICENSE) · KramKit_ProductImport · kramkit/module-product-import
 
 Preview supplier files, build Magento products and synchronize prices and physical stock. The module runs in your Magento installation. Every feature in this package is free, with no subscription, license check or hosted processing requirement. External services may have their own terms and costs.
