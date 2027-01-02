@@ -1,8 +1,14 @@
 # KramKit Product Import & Stock Sync for Magento 2
 
-> [Guide](https://kramkit.com/extensions/product-import/#guide-4.0.0) · [Screenshots](https://kramkit.com/extensions/product-import/#extension-screenshots-title) · [Installation](https://kramkit.com/extensions/product-import/#installation) · [Check compatibility](https://kramkit.com/tools/compatibility/) · [Request a free assessment](https://kramkit.com/assessment/?service=install&module=product-import)
+> [Guide](https://kramkit.com/extensions/product-import/#guide-4.0.1-rc.1) · [Screenshots](https://kramkit.com/extensions/product-import/#extension-screenshots-title) · [Installation](https://kramkit.com/extensions/product-import/#installation) · [Check compatibility](https://kramkit.com/tools/compatibility/) · [Request a free assessment](https://kramkit.com/assessment/?service=install&module=product-import)
 
-**Version 4.0.0** · [MIT license](LICENSE) · KramKit_ProductImport · kramkit/module-product-import
+## 4.0.1-rc.1 · Staging release
+
+Use local JSON profiles up to 2 MiB in the command line and CSV correction files up to 4 MiB in Admin. The importer checks the data as it reads.
+
+Test on a staging copy before production use. Use the normal Magento deployment process and clean the affected caches.
+
+**Version 4.0.1-rc.1** · [MIT license](LICENSE) · KramKit_ProductImport · kramkit/module-product-import
 
 Preview supplier files, build Magento products and synchronize prices and physical stock. The module runs in your Magento installation. Every feature in this package is free, with no subscription, license check or hosted processing requirement. External services may have their own terms and costs.
 
@@ -36,7 +42,7 @@ Use PHP and extensions compatible with your Magento release. The [Composer manif
 Back up the store and review pending database changes. Run Composer from the Magento root as the filesystem owner.
 
 ~~~sh
-composer require kramkit/module-product-import:4.0.0
+composer require kramkit/module-product-import:4.0.1-rc.1
 ~~~
 
 For a manual installation, extract the ZIP into an empty `app/code/KramKit/ProductImport` directory. On upgrade, preserve the inbox and keep only one installed copy.

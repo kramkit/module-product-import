@@ -1,5 +1,11 @@
 # Release history
 
+## 4.0.1-rc.1
+
+Use local JSON profiles up to 2 MiB in the command line and CSV correction files up to 4 MiB in Admin. The importer checks the data as it reads.
+
+Use the normal Magento deployment process and clean the affected caches. Verify this prerelease in staging.
+
 ## 4.0.0
 
 - Run parallel price and stock validation from the CLI, stage supplier offers on disk and evaluate groups in SKU batches. Retain ordered validation and recheck approval before applying changes.

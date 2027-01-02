@@ -7,6 +7,7 @@ namespace KramKit\ProductImport\Controller\Adminhtml\Manage;
 use InvalidArgumentException;
 use JsonException;
 use KramKit\ProductImport\Controller\Adminhtml\ManageAction;
+use KramKit\ProductImport\Model\Feed\Reader;
 use KramKit\ProductImport\Model\Studio\Operations;
 use Magento\Backend\App\Action;
 use Magento\Framework\App\Action\HttpPostActionInterface;
@@ -18,6 +19,7 @@ use Throwable;
 
 class Operate extends ManageAction implements HttpPostActionInterface
 {
+    private const MAX_CORRECTION_BYTES = 4_194_304;
     private const WRITES = ['clone', 'restore-profile', 'migrate', 'cutover', 'reevaluate', 'repair',
         'allocate', 'dispatch', 'responses', 'reconcile'];
     private const OPTIONS = [
@@ -97,8 +99,11 @@ class Operate extends ManageAction implements HttpPostActionInterface
                         $input = is_array($row) ? [$row] : [];
                     } elseif (is_array($file) && ($file['error'] ?? null) === UPLOAD_ERR_OK
                         && is_string($file['tmp_name'] ?? null) && is_uploaded_file($file['tmp_name'])
-                        && filesize($file['tmp_name']) <= 4194304) {
-                        $input = (new \KramKit\ProductImport\Model\Feed\Reader())->read((string)file_get_contents($file['tmp_name']), 'csv');
+                        && filesize($file['tmp_name']) <= self::MAX_CORRECTION_BYTES) {
+                        $csv = @file_get_contents($file['tmp_name'], false, null, 0, self::MAX_CORRECTION_BYTES + 1);
+                        if ($csv !== false && strlen($csv) <= self::MAX_CORRECTION_BYTES) {
+                            $input = (new Reader())->read($csv, 'csv');
+                        }
                     }
                     if (!$input) {
                         throw new InvalidArgumentException('Choose a correction CSV up to 4 MiB or edit one rejected record.');
