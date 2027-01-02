@@ -21,6 +21,8 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 class ImportCommand extends Command
 {
+    private const MAX_PROFILE_BYTES = 2_097_152;
+
     public function __construct(
         private readonly State $state,
         private readonly Profiles $profiles,
@@ -209,10 +211,15 @@ class ImportCommand extends Command
 
     private function definition(string $path): array
     {
-        if (!stream_is_local($path) || !is_file($path) || !is_readable($path) || filesize($path) > 2097152) {
+        if (!stream_is_local($path) || !is_file($path) || !is_readable($path)
+            || filesize($path) > self::MAX_PROFILE_BYTES) {
             throw new InvalidArgumentException('Use a readable local JSON profile of up to 2 MiB.');
         }
-        $profile = json_decode((string)file_get_contents($path), true, 64, JSON_THROW_ON_ERROR);
+        $json = @file_get_contents($path, false, null, 0, self::MAX_PROFILE_BYTES + 1);
+        if ($json === false || strlen($json) > self::MAX_PROFILE_BYTES) {
+            throw new InvalidArgumentException('Use a readable local JSON profile of up to 2 MiB.');
+        }
+        $profile = json_decode($json, true, 64, JSON_THROW_ON_ERROR);
         if (!is_array($profile) || array_is_list($profile)) {
             throw new InvalidArgumentException('Provide a JSON object with the profile settings.');
         }
